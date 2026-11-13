@@ -1,21 +1,38 @@
-{ inputs, ... }:
+{ inputs, lib, ... }:
 {
   flake-file.inputs.disko = {
     url = "github:nix-community/disko";
     inputs.nixpkgs.follows = "nixpkgs";
   };
 
-  # A declarative LUKS-on-btrfs layout with subvolumes and a swapfile, sized
-  # from the host roster.
-  den.aspects.disko =
-    { host, ... }:
-    let
-      # Name of the opened LUKS mapping. Bound once so the postCreateHook and
-      # content.name below can't drift apart.
-      luksName = "crypted";
-    in
-    {
-      nixos = _: {
+  # A declarative LUKS-on-btrfs layout with subvolumes and a swapfile, on the
+  # disk and at the swap size each host sets as settings.disko in the roster.
+  #
+  # A static attrset with only the nixos block taking host: a whole-aspect
+  # function would hide the settings below from den's generator.
+  den.aspects.disko = {
+    settings = {
+      device = lib.mkOption {
+        type = lib.types.str;
+        description = "Stable /dev/disk/by-id path of the system disk (no partition suffix).";
+        example = "/dev/disk/by-id/nvme-MODEL_SERIAL";
+      };
+      swapSize = lib.mkOption {
+        type = lib.types.str;
+        default = "8G";
+        description = "btrfs swapfile size.";
+      };
+    };
+
+    nixos =
+      { host, ... }:
+      let
+        cfg = host.settings.disko;
+        # Name of the opened LUKS mapping. Bound once so the postCreateHook and
+        # content.name below can't drift apart.
+        luksName = "crypted";
+      in
+      {
         imports = [ inputs.disko.nixosModules.disko ];
 
         # No boot.tmp.cleanOnBoot. / comes back blank every boot anyway, so
@@ -25,7 +42,7 @@
           disk = {
             main = {
               type = "disk";
-              device = host.disk.id;
+              inherit (cfg) device;
               content = {
                 type = "gpt";
                 partitions = {
@@ -123,7 +140,7 @@
                             ];
                           };
                           "/swap" = {
-                            swap.swapfile.size = host.disk.swapSize;
+                            swap.swapfile.size = cfg.swapSize;
                             mountpoint = "/swap";
                             mountOptions = [
                               "noatime"
@@ -144,5 +161,5 @@
         # to be mounted in the initrd.
         fileSystems."/persist".neededForBoot = true;
       };
-    };
+  };
 }

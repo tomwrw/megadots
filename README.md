@@ -221,7 +221,7 @@ Things that are deliberate rather than missed, so you can judge whether they sui
   would then sign and boot without complaint. Accepted so that a znver4 LTO kernel does not
   have to be compiled locally on every bump. Only hosts that take a package from nyx trust
   it - the aspect is included by the two that do, and `flatmate` has neither.
-- **Real hardware serials are in the roster.** `disk.id` in
+- **Real hardware serials are in the roster.** `settings.disko.device` in
   [den/hosts.nix](modules/den/hosts.nix) carries the NVMe serial of each machine.
   `/dev/disk/by-id/` is the correct stable identifier - disko partitions on it - so it
   cannot come from sops, which is decrypted far too late to place a partition. A serial is
@@ -326,9 +326,9 @@ machine.
    syncthing secrets are keyed by *host* but live in the *user* file
    ([apps/syncthing.nix](modules/aspects/apps/syncthing.nix)). Miss these and the host
    builds fine, then Home Manager activation fails on the new machine.
-5. **The roster entry** in [modules/den/hosts.nix](modules/den/hosts.nix): disk id (a
-   stable `/dev/disk/by-id/` path), swap size, LAN interface name from `ip -br link`, and
-   the Syncthing device id.
+5. **The roster entry** in [modules/den/hosts.nix](modules/den/hosts.nix): the system disk
+   and swap size under `settings.disko` (a stable `/dev/disk/by-id/` path), LAN interface
+   name from `ip -br link`, and the Syncthing device id.
 6. **`modules/hosts/<name>/`** with a `default.nix` listing the aspects it takes and a
    `_hardware.nix` from `nixos-generate-config`.
 

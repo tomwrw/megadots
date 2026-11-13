@@ -48,10 +48,12 @@
       endgame = {
         stateVersion = "26.05";
         syncthing.id = "O5ZE76L-VFVTOEB-LBIKRRS-LNJKJTN-SOPSNTS-NMTNUHO-OOO453I-PXDOBAI";
-        settings.linux-kernel.variant = "lto-znver4";
-        disk = {
-          id = "/dev/disk/by-id/nvme-Sabrent_SB-RKT5-2TB_48836385600606";
-          swapSize = "48G";
+        settings = {
+          linux-kernel.variant = "lto-znver4";
+          disko = {
+            device = "/dev/disk/by-id/nvme-Sabrent_SB-RKT5-2TB_48836385600606";
+            swapSize = "48G";
+          };
         };
         # Verify via 'ip -br addr' on host.
         network.lanInterface = "enp8s0";
@@ -61,9 +63,11 @@
       flatmate = {
         stateVersion = "26.05";
         syncthing.id = "PSSB5YD-TVF4BXM-RH4E5DY-NZYON6Y-LKBBBGL-HHNIB2T-K6QRHIM-FTHKUAF";
-        disk = {
-          id = "/dev/disk/by-id/nvme-KBG40ZPZ512G_TOSHIBA_MEMORY_89R201INNLAP";
-          swapSize = "24G";
+        settings = {
+          disko = {
+            device = "/dev/disk/by-id/nvme-KBG40ZPZ512G_TOSHIBA_MEMORY_89R201INNLAP";
+            swapSize = "24G";
+          };
         };
         # Verify via 'ip -br addr' on host.
         network.lanInterface = "wlp0s20f3";

@@ -12,24 +12,11 @@
       };
     };
 
-    options.disk = {
-      id = lib.mkOption {
-        type = lib.types.str;
-        description = "Stable /dev/disk/by-id path of the system disk (no partition suffix).";
-        example = "/dev/disk/by-id/nvme-Sabrent_SB-RKT5-2TB_48836385600606";
-      };
-      swapSize = lib.mkOption {
-        type = lib.types.str;
-        default = "8G";
-        description = "btrfs swapfile size.";
-      };
-    };
-
-    # No default, like disk.id and network.lanInterface: this is a fact about
-    # when a machine was installed, not a fleet-wide preference, and the one
-    # value NixOS asks you never to change afterwards. Left on den.default it
-    # was a single number every host inherited, so a machine installed two
-    # releases from now would silently claim it was installed at 26.05.
+    # No default: this is a fact about when a machine was installed, not a
+    # fleet-wide preference, and the one value NixOS asks you never to change
+    # afterwards. Left on den.default it was a single number every host
+    # inherited, so a machine installed two releases from now would silently
+    # claim it was installed at 26.05.
     options.stateVersion = lib.mkOption {
       type = lib.types.str;
       description = "The NixOS release this host was first installed with. Set once, at install, and never changed.";
