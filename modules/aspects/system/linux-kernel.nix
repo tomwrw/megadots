@@ -53,12 +53,20 @@
       {
         # lto-znver4 is built for Zen 4 and dies on its first unsupported
         # instruction anywhere else - at boot, not at eval. Eval cannot see the
-        # CPU, so it cannot tell Zen 4 from an older Zen, but it can see a host
-        # that is not AMD at all: _hardware.nix turns on the vendor's microcode.
+        # CPU, but two facts together pin it: the vendor, which _hardware.nix
+        # records by turning on its microcode, and the host's declared
+        # x86_64Level. AMD at level 4 is Zen 4 or newer - Zen 4 was AMD's first
+        # core with AVX-512 - and anything less is not.
         assertions = [
           {
-            assertion = cfg.variant != "lto-znver4" || config.hardware.cpu.amd.updateMicrocode;
-            message = "host ${host.name}: settings.linux-kernel.variant is \"lto-znver4\", which is AMD Zen 4 only, but this host loads no AMD microcode (hardware.cpu.amd.updateMicrocode). Use \"lto\" for the generic build.";
+            assertion =
+              cfg.variant != "lto-znver4" || (config.hardware.cpu.amd.updateMicrocode && host.x86_64Level >= 4);
+            message = "host ${host.name}: settings.linux-kernel.variant is \"lto-znver4\", which is AMD Zen 4 or newer only, but this host is ${
+              if config.hardware.cpu.amd.updateMicrocode then
+                "AMD"
+              else
+                "not AMD (no hardware.cpu.amd.updateMicrocode)"
+            } at x86_64Level ${toString host.x86_64Level}. Use \"lto\" for the generic build.";
           }
         ];
 

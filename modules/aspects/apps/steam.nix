@@ -1,9 +1,4 @@
-{
-  inputs,
-  den,
-  lib,
-  ...
-}:
+{ inputs, den, ... }:
 {
   # CachyOS/proton-cachyos is a Proton source tree, not a flake, and building it
   # is hours of wine and mingw. chaotic-cx/nyx packages the same tree and caches
@@ -16,19 +11,6 @@
 
   # Steam, including Proton and a persisted game library.
   den.aspects.steam = {
-    # Which Proton-CachyOS build, per host. The generic one runs anywhere;
-    # x86_64_v3 is compiled for Haswell / Zen 1 and newer, and on an older CPU
-    # it is an illegal instruction away from crashing - the game, not the host.
-    # Eval cannot see the CPU, so the default is the one that cannot crash.
-    settings.proton = lib.mkOption {
-      type = lib.types.enum [
-        "generic"
-        "x86_64_v3"
-      ];
-      default = "generic";
-      description = "Proton-CachyOS build: generic, or x86_64_v3 for CPUs from Haswell / Zen 1 on.";
-    };
-
     includes = [
       (den.batteries.unfree [
         "steam"
@@ -43,12 +25,12 @@
       { host, pkgs, ... }:
       let
         chaotic = inputs.chaotic.packages.${pkgs.stdenv.hostPlatform.system};
+        # The build the CPU can run, from the host's declared x86_64Level
+        # (den/schema.nix), so there is no choice to get wrong per host: v3
+        # where the level allows it, the generic build everywhere else. nyx has
+        # no v4 build, so a level-4 CPU takes v3 too.
         protonCachyos =
-          {
-            generic = chaotic.proton-cachyos;
-            x86_64_v3 = chaotic.proton-cachyos_x86_64_v3;
-          }
-          .${host.settings.steam.proton};
+          if host.x86_64Level >= 3 then chaotic.proton-cachyos_x86_64_v3 else chaotic.proton-cachyos;
       in
       {
         programs.steam = {
@@ -59,7 +41,7 @@
           # the game's properties rather than here.
           extraCompatPackages = [
             pkgs.proton-ge-bin
-            # The build settings.proton names; see above.
+            # The build the host's x86_64Level allows; see above.
             protonCachyos
           ];
         };

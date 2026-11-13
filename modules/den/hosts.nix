@@ -93,14 +93,14 @@
     den.hosts.x86_64-linux = {
       endgame = {
         stateVersion = "26.05";
+        # Zen 4. Verify via '/lib64/ld-linux-x86-64.so.2 --help | grep supported'.
+        x86_64Level = 4;
         settings = {
           syncthing = {
             id = "O5ZE76L-VFVTOEB-LBIKRRS-LNJKJTN-SOPSNTS-NMTNUHO-OOO453I-PXDOBAI";
             folder = "Syncthing";
           };
           linux-kernel.variant = "lto-znver4";
-          # Zen 4, well past v3's Haswell / Zen 1 floor.
-          steam.proton = "x86_64_v3";
           disko = {
             device = "/dev/disk/by-id/nvme-Sabrent_SB-RKT5-2TB_48836385600606";
             swapSize = "48G";

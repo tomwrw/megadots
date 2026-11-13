@@ -206,7 +206,8 @@ healthy hosts passes whether or not it can still fail, so this one builds the re
 with something deliberately broken (through `extendModules`) and fails if any of these
 stops firing: the Zen 4 kernel guard, the workstation desktop guard, the Surface standby
 guard, and the `routing` facts for a port open everywhere, Sunshine without its port, and
-a port listed twice in one rule.
+a port listed twice in one rule. It also fails if a host it breaks has been renamed away,
+rather than passing with nothing left to test.
 
 The secrets scan guards the one mistake a public repo cannot take back: a committed
 private key. It assembles its own search strings from fragments so that the file does not
@@ -364,8 +365,10 @@ machine.
 5. **The roster entry** in [modules/den/hosts.nix](modules/den/hosts.nix): the system disk
    and swap size under `settings.disko` (a stable `/dev/disk/by-id/` path), the LAN
    interface name from `ip -br link` and the LAN's subnets under `settings.networking`, the
-   Syncthing device id and folder under `settings.syncthing`, and the age recipient from
-   step 2 under `settings.sops`.
+   Syncthing device id and folder under `settings.syncthing`, the age recipient from
+   step 2 under `settings.sops`, and `x86_64Level` if the CPU goes past x86-64-v1 (check
+   with `/lib64/ld-linux-x86-64.so.2 --help | grep supported`). That one fact picks the
+   Proton-CachyOS build and is what the Zen 4 kernel guard checks.
 6. **`modules/hosts/<name>/`** with a `default.nix` listing the aspects it takes and a
    `_hardware.nix` from `nixos-generate-config`.
 
