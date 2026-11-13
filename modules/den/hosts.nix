@@ -99,6 +99,8 @@
             folder = "Syncthing";
           };
           linux-kernel.variant = "lto-znver4";
+          # Zen 4, well past v3's Haswell / Zen 1 floor.
+          steam.proton = "x86_64_v3";
           disko = {
             device = "/dev/disk/by-id/nvme-Sabrent_SB-RKT5-2TB_48836385600606";
             swapSize = "48G";

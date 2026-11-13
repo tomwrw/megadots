@@ -1,4 +1,9 @@
-{ inputs, den, ... }:
+{
+  inputs,
+  den,
+  lib,
+  ...
+}:
 {
   # CachyOS/proton-cachyos is a Proton source tree, not a flake, and building it
   # is hours of wine and mingw. chaotic-cx/nyx packages the same tree and caches
@@ -11,6 +16,19 @@
 
   # Steam, including Proton and a persisted game library.
   den.aspects.steam = {
+    # Which Proton-CachyOS build, per host. The generic one runs anywhere;
+    # x86_64_v3 is compiled for Haswell / Zen 1 and newer, and on an older CPU
+    # it is an illegal instruction away from crashing - the game, not the host.
+    # Eval cannot see the CPU, so the default is the one that cannot crash.
+    settings.proton = lib.mkOption {
+      type = lib.types.enum [
+        "generic"
+        "x86_64_v3"
+      ];
+      default = "generic";
+      description = "Proton-CachyOS build: generic, or x86_64_v3 for CPUs from Haswell / Zen 1 on.";
+    };
+
     includes = [
       (den.batteries.unfree [
         "steam"
@@ -22,7 +40,16 @@
     ];
 
     nixos =
-      { pkgs, ... }:
+      { host, pkgs, ... }:
+      let
+        chaotic = inputs.chaotic.packages.${pkgs.stdenv.hostPlatform.system};
+        protonCachyos =
+          {
+            generic = chaotic.proton-cachyos;
+            x86_64_v3 = chaotic.proton-cachyos_x86_64_v3;
+          }
+          .${host.settings.steam.proton};
+      in
       {
         programs.steam = {
           enable = true;
@@ -32,11 +59,8 @@
           # the game's properties rather than here.
           extraCompatPackages = [
             pkgs.proton-ge-bin
-            # The generic build, not proton-cachyos_x86_64_v3. This aspect is
-            # host-agnostic and a v3 binary is an illegal instruction away from
-            # a crash on anything older than Haswell. Swap it per host if a
-            # host ever wants the optimized one.
-            inputs.chaotic.packages.${pkgs.stdenv.hostPlatform.system}.proton-cachyos
+            # The build settings.proton names; see above.
+            protonCachyos
           ];
         };
         programs.gamemode.enable = true;
