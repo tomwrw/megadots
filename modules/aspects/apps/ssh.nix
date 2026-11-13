@@ -25,8 +25,10 @@ _: {
       # OpenSSH falls back to a binary nixpkgs doesn't build - which is where
       # "ssh_askpass: exec(...): No such file or directory" comes from.
       #
-      # The one that ends up used is seahorse's, pulled in by GNOME; a non-GNOME
-      # host taking this aspect should set programs.ssh.askPassword itself.
+      # Which one is the desktop's: GNOME's seahorse and Plasma's ksshaskpass
+      # each set programs.ssh.askPassword with mkDefault, and anywhere else
+      # nixpkgs falls back to x11-ssh-askpass, which works on any graphical
+      # host. Set programs.ssh.askPassword only to prefer a different one.
       programs.ssh.enableAskPassword = true;
     };
 
