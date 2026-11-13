@@ -99,16 +99,23 @@
     description = ''One device in the Syncthing mesh: { name = "endgame"; id = "O5ZE76L-..."; }'';
   };
 
-  # Every host announces itself into the pool. Filtered here rather than
-  # downstream, so a host that opted out emits nothing at all and there is no
-  # disabled record travelling the pipe for a consumer to remember to drop.
+  # Every host announces itself into the pool, from its settings.syncthing -
+  # declared by apps/syncthing.nix, whose producing half this is. Filtered here
+  # rather than downstream, so a host that opted out emits nothing at all and
+  # there is no disabled record travelling the pipe for a consumer to remember
+  # to drop. A host that has not opted out must set its id: the setting has no
+  # default, so a forgotten one is an eval error naming the option rather than
+  # a machine that quietly leaves the mesh.
   den.aspects.fleet.syncthing-peer =
     { host, ... }:
-    lib.optionalAttrs (host.syncthing.enable && host.syncthing.id != "") {
+    let
+      cfg = host.settings.syncthing;
+    in
+    lib.optionalAttrs cfg.enable {
       syncthing-peer = [
         {
           inherit (host) name;
-          inherit (host.syncthing) id;
+          inherit (cfg) id;
         }
       ];
     };

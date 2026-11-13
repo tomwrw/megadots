@@ -1,17 +1,6 @@
 { lib, ... }:
 {
   den.schema.host = {
-    options.syncthing = {
-      enable = lib.mkEnableOption "participation in the Syncthing mesh" // {
-        default = true;
-      };
-      id = lib.mkOption {
-        type = lib.types.str;
-        default = "";
-        description = "This host's Syncthing device ID (must match its provisioned cert).";
-      };
-    };
-
     # No default: this is a fact about when a machine was installed, not a
     # fleet-wide preference, and the one value NixOS asks you never to change
     # afterwards. Left on den.default it was a single number every host

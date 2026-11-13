@@ -327,8 +327,9 @@ machine.
    ([apps/syncthing.nix](modules/aspects/apps/syncthing.nix)). Miss these and the host
    builds fine, then Home Manager activation fails on the new machine.
 5. **The roster entry** in [modules/den/hosts.nix](modules/den/hosts.nix): the system disk
-   and swap size under `settings.disko` (a stable `/dev/disk/by-id/` path), LAN interface
-   name from `ip -br link`, and the Syncthing device id.
+   and swap size under `settings.disko` (a stable `/dev/disk/by-id/` path), the LAN
+   interface name from `ip -br link` under `settings.networking`, and the Syncthing device
+   id and folder under `settings.syncthing`.
 6. **`modules/hosts/<name>/`** with a `default.nix` listing the aspects it takes and a
    `_hardware.nix` from `nixos-generate-config`.
 

@@ -1,8 +1,33 @@
-{ den, ... }:
+{ den, lib, ... }:
 {
   # Syncthing, wired to whatever device mesh the syncthing-peer pipe hands it.
   # Knows no fleet of its own.
   den.aspects.syncthing = {
+    # Per host, set in the roster. Read here and by the producer half of the
+    # mesh in den/quirks.nix, which is the one place outside this aspect that
+    # needs them: every host announces itself, whether or not a user on it runs
+    # Syncthing.
+    settings = {
+      enable = lib.mkEnableOption "participation in the Syncthing mesh" // {
+        default = true;
+      };
+      # No default. A host that takes part has to say who it is, so leaving it
+      # out fails eval with this option's path instead of dropping the machine
+      # out of every other device list.
+      id = lib.mkOption {
+        type = lib.types.str;
+        description = "This host's Syncthing device ID (must match its provisioned cert).";
+      };
+      # Where the synced tree lives, relative to the home. The default is
+      # Syncthing's own (~/Sync); this fleet's choice is set in the roster.
+      folder = lib.mkOption {
+        type = lib.types.str;
+        default = "Sync";
+        description = "Home-relative path of the synced folder.";
+        example = "Documents/Sync";
+      };
+    };
+
     # The policy binds the pool at this aspect.s scope. Without it the quirk
     # argument below is an empty list and every machine ends up alone in its
     # own mesh - valid config that syncs nothing.
@@ -30,10 +55,17 @@
     # The synced tree is real data and has to survive the rollback. The state
     # dir is just the index database, so losing that costs a rescan rather
     # than data, but that's slow on a big folder.
-    persist.home.directories = [
-      "Syncthing"
-      ".local/state/syncthing"
-    ];
+    #
+    # A function of the host, because which folder is a setting: den calls it
+    # at this producing scope and the collector receives a plain record.
+    persist =
+      { host, ... }:
+      {
+        home.directories = [
+          host.settings.syncthing.folder
+          ".local/state/syncthing"
+        ];
+      };
 
     homeManager =
       {
@@ -90,8 +122,11 @@
               urAccepted = -1;
             };
 
+            # "Syncthing" is the folder ID every peer, the NAS included, has
+            # agreed on - renaming it is a new folder, not a move. Only where
+            # it lives on disk is a setting.
             folders.Syncthing = {
-              path = "${config.home.homeDirectory}/Syncthing";
+              path = "${config.home.homeDirectory}/${host.settings.syncthing.folder}";
               devices = builtins.attrNames allDevices;
               versioning = {
                 type = "staggered";

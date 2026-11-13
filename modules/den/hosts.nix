@@ -47,8 +47,11 @@
     den.hosts.x86_64-linux = {
       endgame = {
         stateVersion = "26.05";
-        syncthing.id = "O5ZE76L-VFVTOEB-LBIKRRS-LNJKJTN-SOPSNTS-NMTNUHO-OOO453I-PXDOBAI";
         settings = {
+          syncthing = {
+            id = "O5ZE76L-VFVTOEB-LBIKRRS-LNJKJTN-SOPSNTS-NMTNUHO-OOO453I-PXDOBAI";
+            folder = "Syncthing";
+          };
           linux-kernel.variant = "lto-znver4";
           disko = {
             device = "/dev/disk/by-id/nvme-Sabrent_SB-RKT5-2TB_48836385600606";
@@ -62,8 +65,11 @@
 
       flatmate = {
         stateVersion = "26.05";
-        syncthing.id = "PSSB5YD-TVF4BXM-RH4E5DY-NZYON6Y-LKBBBGL-HHNIB2T-K6QRHIM-FTHKUAF";
         settings = {
+          syncthing = {
+            id = "PSSB5YD-TVF4BXM-RH4E5DY-NZYON6Y-LKBBBGL-HHNIB2T-K6QRHIM-FTHKUAF";
+            folder = "Syncthing";
+          };
           disko = {
             device = "/dev/disk/by-id/nvme-KBG40ZPZ512G_TOSHIBA_MEMORY_89R201INNLAP";
             swapSize = "24G";
