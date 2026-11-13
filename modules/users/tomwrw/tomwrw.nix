@@ -74,7 +74,11 @@ in
     # No avatar here. accountsservice writes both the image and its Icon= key
     # under /var/lib/AccountsService, which desktop/gnome.nix persists, so a
     # picture set in Settings survives the rollback on its own.
-    nixos = _: {
+    #
+    # provides.to-hosts, not a bare nixos block: since den #694 a user aspect's
+    # own nixos block stays with the user, and only a channel that names the
+    # host as its target reaches the machine.
+    provides.to-hosts.nixos = _: {
       sops.secrets."users/tomwrw/password".neededForUsers = true;
     };
 

@@ -126,8 +126,11 @@ in
       ];
     };
 
-  # Delivered to the host from user scope, the same route apps/ssh.nix takes, so
-  # the quirk resolves in the scope its producer sits in.
+  # Delivered to the host from user scope through provides.to-hosts, the same
+  # route apps/ssh.nix takes, so the quirk resolves in the scope its producer
+  # sits in. Since den #694 a bare nixos block here would stay with the user.
+  # The guard is repeated on this half so a pool that fails to arrive here is an
+  # error rather than an unthemed host.
   #
   # homeManagerIntegration.autoImport is off, and has to be. Left on, Stylix
   # pushes its own Home Manager module into home-manager.sharedModules while the
@@ -135,7 +138,7 @@ in
   # two differently, evaluates both, and eval dies on 'stylix.base16' being
   # read-only and set twice. Turning it off also drops followSystem, which is no
   # loss: both halves read one quirk and set the same values.
-  den.aspects.stylix.nixos =
+  den.aspects.stylix.provides.to-hosts.nixos =
     {
       lib,
       pkgs,
@@ -148,23 +151,27 @@ in
     {
       imports = [ inputs.stylix.nixosModules.stylix ];
 
-      config = lib.mkIf (chosen != null) {
-        stylix = {
-          enable = true;
-          autoEnable = true;
-          homeManagerIntegration.autoImport = false;
-          base16Scheme = "${pkgs.base16-schemes}/share/themes/${chosen.scheme}.yaml";
-          image = chosen.wallpaper;
-          polarity = chosen.polarity or "dark";
-          fonts = fonts pkgs;
-          cursor = cursor pkgs;
-          # Off for the same reason as the session half, and it has to be said
-          # twice because targets are per scope. autoEnable turns it on at
-          # system level and costs +44 MiB of Qt5 platform theme (qtbase 5.15,
-          # adwaita-qt, qgnomeplatform) to theme applications neither host
-          # installs.
-          targets.qt.enable = false;
-        };
-      };
+      config = lib.mkMerge [
+        { assertions = guard lib theme; }
+
+        (lib.mkIf (chosen != null) {
+          stylix = {
+            enable = true;
+            autoEnable = true;
+            homeManagerIntegration.autoImport = false;
+            base16Scheme = "${pkgs.base16-schemes}/share/themes/${chosen.scheme}.yaml";
+            image = chosen.wallpaper;
+            polarity = chosen.polarity or "dark";
+            fonts = fonts pkgs;
+            cursor = cursor pkgs;
+            # Off for the same reason as the session half, and it has to be said
+            # twice because targets are per scope. autoEnable turns it on at
+            # system level and costs +44 MiB of Qt5 platform theme (qtbase 5.15,
+            # adwaita-qt, qgnomeplatform) to theme applications neither host
+            # installs.
+            targets.qt.enable = false;
+          };
+        })
+      ];
     };
 }

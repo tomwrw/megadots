@@ -8,7 +8,9 @@ _: {
   # 'git commit' fail with "failed to write commit object".
   #
   # Included from the user aspect rather than a role: den drops a bare
-  # homeManager block on a host-scope aspect.
+  # homeManager block on a host-scope aspect. The one system setting takes
+  # provides.to-hosts back up, because from a user scope a bare nixos block
+  # stays with the user (den #694).
   den.aspects.ssh = {
     # The whole directory, not a list of files. Anything dropped in ~/.ssh then
     # survives by construction, whether it arrived from a deploy, from scp or
@@ -17,7 +19,7 @@ _: {
     # key working until the first reboot.
     persist.home.directories = [ ".ssh" ];
 
-    nixos = _: {
+    provides.to-hosts.nixos = _: {
       # NixOS works out a usable askpass but leaves this off unless
       # services.xserver.enable is set. Off, SSH_ASKPASS is never exported and
       # OpenSSH falls back to a binary nixpkgs doesn't build - which is where
