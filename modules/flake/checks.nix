@@ -141,9 +141,19 @@ in
       # the real hosts with something deliberately broken, through
       # extendModules, and every expectation has to fire - so a guard that has
       # stopped being able to fail, a typo in the option it reads, say, breaks
-      # CI instead of passing forever. Named hosts on purpose: these are the
-      # ones that carry the guards.
-      controls = lib.optionals (hosts ? endgame && hosts ? flatmate) (
+      # CI instead of passing forever.
+      #
+      # Named hosts on purpose: these are the ones that carry the guards, and
+      # both are x86_64-linux, this flake's only system. A missing one fails
+      # the check rather than skipping it - an empty list would pass while
+      # testing nothing, which is the failure this check exists to catch.
+      controlTargets = [
+        "endgame"
+        "flatmate"
+      ];
+      missingTargets = lib.filter (n: !(hosts ? ${n})) controlTargets;
+
+      controls = lib.optionals (missingTargets == [ ]) (
         let
           net = config.den.hosts.${system}.endgame.settings.networking;
           endgame = hosts.endgame.extendModules {
@@ -213,6 +223,10 @@ in
         '';
 
         controls = pkgs.runCommand "check-controls" { } ''
+          ${lib.optionalString (missingTargets != [ ]) ''
+            printf 'check-controls: targets %s, which this flake no longer has - renamed? update controlTargets in flake/checks.nix\n' ${lib.escapeShellArg (lib.concatStringsSep ", " missingTargets)} >&2
+            exit 1
+          ''}
           ${lib.optionalString (unfired != [ ]) ''
             printf 'check-controls: no longer fires: %s\n' ${lib.escapeShellArgs unfired} >&2
             exit 1
