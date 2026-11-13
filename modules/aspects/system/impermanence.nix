@@ -1,8 +1,10 @@
 { inputs, ... }:
 {
-  # The /persist store, and the only consumer of the persist quirk. Aspects name
-  # their own paths and nothing else: none of them import impermanence or know
-  # whether the machine rolls back at all.
+  # The persist store - the host's persistRoot, /persist unless set - and the
+  # only consumer of the persist quirk. Aspects name their own paths and nothing
+  # else: none of them import impermanence or know whether the machine rolls
+  # back at all.
+
   # follows on both, or the lock grows a second nixpkgs and a second
   # home-manager that nothing here ever evaluates - impermanence declares them
   # for its own checks, not for the module imported below. chaotic is the one
@@ -14,14 +16,19 @@
   };
 
   den.aspects.impermanence.nixos =
-    { persist, lib, ... }:
+    {
+      host,
+      persist,
+      lib,
+      ...
+    }:
     {
       imports = [ inputs.impermanence.nixosModules.impermanence ];
 
       # Don't import impermanence's Home Manager module anywhere. The NixOS
       # module adds it to home-manager.sharedModules itself, and importing it
       # again trips an assertion.
-      environment.persistence."/persist" = {
+      environment.persistence.${host.persistRoot} = {
         # Per store, so it does not cover the home.persistence entries below.
         hideMounts = true;
 
@@ -66,9 +73,14 @@
   # Reads only e.home, so the system paths that arrive here from an aspect
   # included at both scopes are ignored rather than misread as home-relative.
   den.aspects.impermanence.provides.to-users.homeManager =
-    { persist, lib, ... }:
     {
-      home.persistence."/persist" = {
+      host,
+      persist,
+      lib,
+      ...
+    }:
+    {
+      home.persistence.${host.persistRoot} = {
         hideMounts = true;
         directories = lib.concatMap (e: e.home.directories or [ ]) persist;
         files = lib.concatMap (e: e.home.files or [ ]) persist;

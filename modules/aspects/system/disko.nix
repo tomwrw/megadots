@@ -131,8 +131,10 @@
                               "noatime"
                             ];
                           };
+                          # The subvolume is "persist" on every host; where it
+                          # mounts is the host's persistRoot.
                           "/persist" = {
-                            mountpoint = "/persist";
+                            mountpoint = host.persistRoot;
                             mountOptions = [
                               "subvol=persist"
                               "compress=zstd:1"
@@ -157,9 +159,9 @@
         };
 
         # impermanence asserts this too, but it belongs here where the mount is
-        # declared. Activation reads the sops age key off /persist, so it has
-        # to be mounted in the initrd.
-        fileSystems."/persist".neededForBoot = true;
+        # declared. Activation reads the sops age key off the persist store, so
+        # it has to be mounted in the initrd.
+        fileSystems.${host.persistRoot}.neededForBoot = true;
       };
   };
 }

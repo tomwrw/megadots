@@ -37,12 +37,14 @@ in
     persist.home.directories = [ ageKeyDir ];
 
     nixos =
-      { config, ... }:
+      { config, host, ... }:
       {
         imports = [ inputs.sops-nix.nixosModules.sops ];
         sops = {
           defaultSopsFile = ../../hosts/${config.networking.hostName}/secrets.yaml;
-          age.keyFile = "/persist/var/lib/sops-nix/key.txt";
+          # Straight off the persist store rather than through a bind mount:
+          # activation decrypts before impermanence has run.
+          age.keyFile = "${host.persistRoot}/var/lib/sops-nix/key.txt";
           age.generateKey = false;
           # One decryption identity, spelled out. Otherwise sops-nix defaults
           # sshKeyPaths to the ed25519 host key and turns it into an age

@@ -96,6 +96,16 @@ let
     }  *) echo "the USB has users/$name, but $host has no such user in the roster" >&2; exit 1 ;;
     esac
   '';
+
+  # Sets $persist to $host's persistRoot (den/schema.nix), where deploy lands
+  # everything it seeds.
+  requirePersistRoot = ''
+    case "$host" in
+    ${lib.concatMapStrings (
+      h: "  ${h}) persist=${lib.escapeShellArg roster.${h}.persistRoot} ;;\n"
+    ) hosts}
+    esac
+  '';
 in
 {
   # The repo's own tasks, as flake apps. Replaces a justfile.
@@ -128,11 +138,12 @@ in
       # Install HOST from scratch over SSH with nixos-anywhere. FORMATS ITS DISKS.
       # The USB mirrors the destination, so there is no manifest and no mapping:
       #
-      #   <usb>/hosts/<host>/age.txt     -> /persist/var/lib/sops-nix/key.txt
-      #   <usb>/users/<user>/**          -> /persist/home/<user>/**
+      #   <usb>/hosts/<host>/age.txt     -> <persistRoot>/var/lib/sops-nix/key.txt
+      #   <usb>/users/<user>/**          -> <persistRoot>/home/<user>/**
       #
-      # Everything lands under /persist and not /home, because / (and so /home)
-      # goes back to a blank snapshot every boot; impermanence bind mounts it
+      # Everything lands under the host's persistRoot (/persist unless set) and
+      # not /home, because / (and so /home) goes back to a blank snapshot every
+      # boot; impermanence bind mounts it
       # into the live home. Whatever a user needs, put it on the USB at the path
       # it should have in their home - .ssh/id_ed25519,
       # .config/sops/age/keys.txt - and it arrives there. Adding a key is a copy
@@ -163,10 +174,11 @@ in
             exit 1
           fi
 
+          ${requirePersistRoot}
           staging=$(mktemp -d)
           trap 'rm -rf "$staging"' EXIT
           install -Dm600 "$usb/hosts/$host/age.txt" \
-            "$staging/persist/var/lib/sops-nix/key.txt"
+            "$staging$persist/var/lib/sops-nix/key.txt"
 
           # -a keeps the modes off the USB, so a 0600 private key stays 0600 and
           # sshd/sops do not refuse it. Check them there, not here. Ownership is
@@ -176,9 +188,9 @@ in
             [ -d "$u" ] || continue
             name=$(basename "$u")
             ${requireOwner}
-            install -d "$staging/persist/home/$name"
-            cp -a "$u." "$staging/persist/home/$name/"
-            chown_args+=(--chown "/persist/home/$name" "$owner")
+            install -d "$staging$persist/home/$name"
+            cp -a "$u." "$staging$persist/home/$name/"
+            chown_args+=(--chown "$persist/home/$name" "$owner")
           done
 
           nixos-anywhere \

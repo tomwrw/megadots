@@ -59,8 +59,8 @@ in
           udp = lib.concatMap (portsIn "udp") lines;
 
           homes = map (u: c.home-manager.users.${u}) (lib.attrNames roster.users);
-          homeDirs = hm: map (d: d.directory) hm.home.persistence."/persist".directories;
-          persisted = c.environment.persistence."/persist";
+          homeDirs = hm: map (d: d.directory) hm.home.persistence.${roster.persistRoot}.directories;
+          persisted = c.environment.persistence.${roster.persistRoot};
 
           fact = ok: msg: {
             inherit ok;

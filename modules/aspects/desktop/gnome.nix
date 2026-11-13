@@ -73,6 +73,7 @@
     provides.to-users.homeManager =
       {
         config,
+        host,
         lib,
         pkgs,
         ...
@@ -81,7 +82,7 @@
         # Not a persist.home entry, on purpose - see the comment on the two
         # units below.
         liveFile = "${config.home.homeDirectory}/.config/monitors.xml";
-        savedFile = "/persist/home/${config.home.username}/.config/monitors.xml";
+        savedFile = "${host.persistRoot}/home/${config.home.username}/.config/monitors.xml";
       in
       {
         # Installs each package and sets enabled-extensions from the same list,
@@ -157,7 +158,7 @@
         };
 
         systemd.user.services.gnome-monitors-save = {
-          Unit.Description = "Copy GNOME's saved display configuration to /persist";
+          Unit.Description = "Copy GNOME's saved display configuration to ${host.persistRoot}";
           Service = {
             Type = "oneshot";
             # install -D makes the directory on the way past, and the user owns

@@ -325,7 +325,7 @@ machine.
    no config change at all.
 
    ```text
-   <usb>/hosts/<hostname>/age.txt                        # -> /persist/var/lib/sops-nix/key.txt
+   <usb>/hosts/<hostname>/age.txt                        # -> <persistRoot>/var/lib/sops-nix/key.txt
    <usb>/users/<username>/.config/sops/age/keys.txt      # -> ~/.config/sops/age/keys.txt
    <usb>/users/<username>/.ssh/id_ed25519{,.pub}
    <usb>/users/<username>/.ssh/id_ed25519_sk_primary{,.pub}   # FIDO2 handles; useless
@@ -374,11 +374,11 @@ host's `settings.sops.recipient`) and run `nix run .#write-sops-config`, and
 replace `assets/` (the wallpapers are not covered by this repo's licence - see
 [LICENSE](LICENSE)). The parts worth keeping are `modules/aspects/` and `modules/den/` -
 no aspect names a host or a user, and what differs per machine is a setting in the
-roster. The one convention they share is the `/persist` store root: disko creates it and
-impermanence collects into it, while ephemeral-btrfs, sops (its age key), openssh (host
-keys) and gnome (`monitors.xml`) name it directly, because each needs its file before or
-outside impermanence's bind mounts. Keep it, or change it in those files and the deploy
-task together.
+roster. Even where the persist store is mounted is a host fact, `persistRoot`
+(`/persist` unless set, in [den/schema.nix](modules/den/schema.nix)): disko mounts it,
+impermanence collects into it, and ephemeral-btrfs, sops (its age key), openssh (host
+keys), gnome (`monitors.xml`) and the deploy task read it for the files they need before
+or outside impermanence's bind mounts.
 
 ## Community
 

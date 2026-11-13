@@ -26,10 +26,11 @@
   # means each consumer reads its own and ignores the other.
   #
   # An aspect names only its own paths, never the store: no producer mentions
-  # impermanence or /persist. system/impermanence.nix is the only consumer, and
-  # it is what decides the store exists at all. The few aspects that do name
-  # /persist (sops, openssh, gnome) are not producers - each needs its file
-  # before or outside the bind mounts; README.md lists them.
+  # impermanence or where the store is. system/impermanence.nix is the only
+  # consumer, and it is what decides the store exists at all. Where it is
+  # mounted is the host's persistRoot (den/schema.nix); the few aspects that
+  # need a file there before or outside the bind mounts (sops, openssh, gnome)
+  # read that, not a path of their own.
   #
   # A path claimed twice is an eval error, not a second bind mount. impermanence
   # pools the system entries with every Home Manager user's and asserts that no

@@ -11,6 +11,19 @@
       description = "The NixOS release this host was first installed with. Set once, at install, and never changed.";
       example = "26.05";
     };
+
+    # Where the state that survives the rollback is mounted. A fact about the
+    # machine's storage rather than one aspect's knob, because several read it:
+    # disko mounts it, impermanence collects into it, and ephemeral-btrfs, sops
+    # (its age key), openssh (host keys), gnome (monitors.xml) and the deploy
+    # task name files under it that they need before or outside impermanence's
+    # bind mounts. The btrfs subvolume behind it is called "persist" whatever
+    # this says.
+    options.persistRoot = lib.mkOption {
+      type = lib.types.str;
+      default = "/persist";
+      description = "Mountpoint of the store that survives the rollback.";
+    };
   };
 
   # The load-bearing line in this file, and the one with no error to guide you

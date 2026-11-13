@@ -9,6 +9,7 @@ _: {
   den.aspects.ephemeral-btrfs.nixos =
     {
       config,
+      host,
       lib,
       utils,
       ...
@@ -19,10 +20,12 @@ _: {
       # impermanence bind mounts a persisted dir in the initrd only if it is in
       # pathsNeededForBoot, and those mounts run before activation - so on a
       # first boot nothing has created the sources yet. Derived from the config
-      # rather than hardcoded, so adding a persisted dir cannot miss one.
+      # rather than hardcoded, so adding a persisted dir cannot miss one. The
+      # script below creates them through the top-level mount, where the store
+      # is the btrfs subvolume called "persist" - its name, not persistRoot.
       initrdSources = lib.filter (
         d: lib.elem d.dirPath utils.pathsNeededForBoot
-      ) config.environment.persistence."/persist".directories;
+      ) config.environment.persistence.${host.persistRoot}.directories;
 
       wipeScript = ''
         mkdir /tmp -p
