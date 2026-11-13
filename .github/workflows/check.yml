@@ -28,11 +28,14 @@ jobs:
         with:
           extra_nix_config: |
             experimental-features = nix-command flakes
+      # routing is modules/flake/checks.nix: the routed facts on every host,
+      # plus each host's nft --check.
       - run: |
           nix build --print-build-logs --no-link \
             .#checks.x86_64-linux.treefmt \
             .#checks.x86_64-linux.check-flake-file \
-            .#checks.x86_64-linux.secrets
+            .#checks.x86_64-linux.secrets \
+            .#checks.x86_64-linux.routing
 
       # writeShellApplication runs shellcheck at build time, so building the
       # tasks in modules/flake/tasks.nix is the only thing that gates their

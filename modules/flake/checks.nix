@@ -18,54 +18,169 @@ let
   ];
 in
 {
-  # Two checks, and treefmt and flake-file add their own.
+  # Three checks, and treefmt and flake-file add their own.
   #
-  # Building every host is the one that matters: it catches anything that has
-  # stopped evaluating or building. There are no invariants here - a broken one
-  # shows up when the machine boots, and deploys are atomic.
+  # Building every host catches anything that has stopped evaluating or
+  # building. routing catches what still builds but is wrong: the failures this
+  # repo's comments call silent, because nothing errors when they happen.
   perSystem =
     { pkgs, system, ... }:
-    {
-      checks =
-        lib.mapAttrs (_: nixos: nixos.config.system.build.toplevel) (
-          lib.filterAttrs (
-            _: nixos: nixos.pkgs.stdenv.hostPlatform.system == system
-          ) config.flake.nixosConfigurations
-        )
-        // {
-          # The one mistake a public repo cannot take back.
-          secrets =
+    let
+      hosts = lib.filterAttrs (
+        _: nixos: nixos.pkgs.stdenv.hostPlatform.system == system
+      ) config.flake.nixosConfigurations;
+
+      # Every host that announces itself, on any system, plus the external
+      # peers: what each user's Syncthing device list has to be.
+      mesh = lib.sort lib.lessThan (
+        lib.concatMap (
+          sys: lib.attrNames (lib.filterAttrs (_: h: h.settings.syncthing.enable) config.den.hosts.${sys})
+        ) (lib.attrNames config.den.hosts)
+        ++ lib.attrNames config.fleet.externalPeers
+      );
+
+      # Plain facts read off one evaluated host, each with what it means when it
+      # is false.
+      factsOf =
+        name: nixos:
+        let
+          c = nixos.config;
+          roster = config.den.hosts.${system}.${name};
+          fw = c.networking.firewall;
+
+          lines = lib.filter (l: l != "") (lib.splitString "\n" fw.extraInputRules);
+          portsIn =
+            proto: line:
             let
-              needleFile = pkgs.writeText "secret-needles" (lib.concatStringsSep "\n" needles);
+              m = builtins.match ".* ${proto} dport \\{ ([0-9, ]+) } accept" line;
             in
-            pkgs.runCommand "check-secrets" { src = inputs.self; } ''
-              cd "$src"
+            if m == null then [ ] else map lib.toInt (lib.splitString ", " (lib.head m));
+          tcp = lib.concatMap (portsIn "tcp") lines;
+          udp = lib.concatMap (portsIn "udp") lines;
 
-              # -I skips binaries so the wallpapers aren't scanned as text, -F
-              # takes the needles literally, -f reads them from the file.
-              if grep -rIl -F -f ${needleFile} .; then
-                echo "check-secrets: the files listed above contain plaintext key material" >&2
+          homes = map (u: c.home-manager.users.${u}) (lib.attrNames roster.users);
+          homeDirs = hm: map (d: d.directory) hm.home.persistence."/persist".directories;
+          persisted = c.environment.persistence."/persist";
+
+          fact = ok: msg: {
+            inherit ok;
+            msg = "${name}: ${msg}";
+          };
+        in
+        [
+          # The firewall (system/networking.nix): LAN ports only, from the LAN.
+          (fact (
+            fw.allowedTCPPorts ++ fw.allowedUDPPorts ++ fw.allowedTCPPortRanges ++ fw.allowedUDPPortRanges
+            == [ ]
+          ) "a port is open on every interface")
+          (fact (lib.all (
+            i: i == "virbr0" || fw.interfaces.${i}.allowedTCPPorts ++ fw.interfaces.${i}.allowedUDPPorts == [ ]
+          ) (lib.attrNames fw.interfaces)) "a port is open on an interface without the subnet match")
+          (fact (lib.all (
+            l:
+            lib.hasPrefix "iifname \"${roster.settings.networking.lanInterface}\" " l
+            && lib.hasInfix " saddr { " l
+          ) lines) "an input rule is not scoped to the LAN interface and its subnets")
+          (fact (lib.all (
+            l:
+            let
+              ps = portsIn "tcp" l ++ portsIn "udp" l;
+            in
+            lib.unique ps == ps
+          ) lines) "a port is listed twice in one rule")
+
+          # A feature and its port arrive together or not at all - which also
+          # varies by role, since only a gaming host runs Sunshine.
+          (fact (c.services.openssh.enable == lib.elem 22 tcp) "sshd and port 22 disagree")
+          (fact (c.services.sunshine.enable == lib.elem 47989 tcp) "Sunshine and port 47989 disagree")
+          # Syncthing's ports come from user scope, so this is the expose policy.
+          (fact (lib.all (
+            hm: hm.services.syncthing.enable -> lib.elem 22000 tcp && lib.elem 21027 udp
+          ) homes) "a user runs Syncthing but its ports did not reach the host")
+
+          # persist (den/quirks.nix): each half lands in its own store.
+          (fact (
+            lib.all (d: lib.hasPrefix "/" d.dirPath) persisted.directories
+            && lib.all (f: lib.hasPrefix "/" f.filePath) persisted.files
+          ) "a home-relative path reached environment.persistence")
+          (fact (lib.all (
+            hm: lib.elem ".ssh" (homeDirs hm)
+          ) homes) "a user's .ssh is not persisted (user scope)")
+          (fact (
+            c.services.desktopManager.gnome.enable -> lib.all (hm: lib.elem ".config/dconf" (homeDirs hm)) homes
+          ) "GNOME's dconf is not persisted for a user (host to user)")
+
+          # syncthing-peer (den/quirks.nix): the cross-host pipe.
+          (fact (lib.all (
+            hm:
+            hm.services.syncthing.enable
+            -> lib.sort lib.lessThan (lib.attrNames hm.services.syncthing.settings.devices) == mesh
+          ) homes) "a user's Syncthing devices are not every announcing host plus fleet.externalPeers")
+
+          # The installed system mounts by partition label, so only disko's
+          # scripts read the disk path - and nothing else in CI would. Forced for
+          # its error, which names a missing settings.disko.device.
+          (fact (
+            builtins.unsafeDiscardStringContext c.system.build.diskoScript.drvPath != ""
+          ) "disko does not evaluate")
+        ];
+
+      failures = lib.concatMap (f: lib.optional (!f.ok) f.msg) (
+        lib.concatLists (lib.mapAttrsToList factsOf hosts)
+      );
+
+      # Here for their builds: nixpkgs runs nft --check on a ruleset while
+      # building it, and CI only instantiates hosts.
+      nftUnits = lib.mapAttrsToList (_: nixos: nixos.config.systemd.units."nftables.service".unit) (
+        lib.filterAttrs (_: nixos: nixos.config.networking.nftables.enable) hosts
+      );
+    in
+    {
+      checks = lib.mapAttrs (_: nixos: nixos.config.system.build.toplevel) hosts // {
+        # Failures are reported by the build rather than thrown at eval, so
+        # 'nix flake show' still works while one is red.
+        routing = pkgs.runCommand "check-routing" { } ''
+          ${lib.concatMapStrings (u: "test -e ${u}\n") nftUnits}
+          ${lib.optionalString (failures != [ ]) ''
+            printf 'check-routing: %s\n' ${lib.escapeShellArgs failures} >&2
+            exit 1
+          ''}
+          touch "$out"
+        '';
+
+        # The one mistake a public repo cannot take back.
+        secrets =
+          let
+            needleFile = pkgs.writeText "secret-needles" (lib.concatStringsSep "\n" needles);
+          in
+          pkgs.runCommand "check-secrets" { src = inputs.self; } ''
+            cd "$src"
+
+            # -I skips binaries so the wallpapers aren't scanned as text, -F
+            # takes the needles literally, -f reads them from the file.
+            if grep -rIl -F -f ${needleFile} .; then
+              echo "check-secrets: the files listed above contain plaintext key material" >&2
+              exit 1
+            fi
+
+            # sops leaves a 'sops:' metadata block on everything it encrypts,
+            # so the absence of one means a secrets.yaml was committed in the
+            # clear. Each host and user keeps its own next to its module.
+            shopt -s nullglob
+            files=(modules/hosts/*/secrets.yaml modules/users/*/secrets.yaml)
+            if [ ''${#files[@]} -eq 0 ]; then
+              echo "check-secrets: found no secrets.yaml under modules/hosts or modules/users - has the layout moved?" >&2
+              exit 1
+            fi
+            for f in "''${files[@]}"; do
+              if ! grep -q '^sops:' "$f"; then
+                echo "check-secrets: $f is not sops-encrypted" >&2
                 exit 1
               fi
+            done
 
-              # sops leaves a 'sops:' metadata block on everything it encrypts,
-              # so the absence of one means a secrets.yaml was committed in the
-              # clear. Each host and user keeps its own next to its module.
-              shopt -s nullglob
-              files=(modules/hosts/*/secrets.yaml modules/users/*/secrets.yaml)
-              if [ ''${#files[@]} -eq 0 ]; then
-                echo "check-secrets: found no secrets.yaml under modules/hosts or modules/users - has the layout moved?" >&2
-                exit 1
-              fi
-              for f in "''${files[@]}"; do
-                if ! grep -q '^sops:' "$f"; then
-                  echo "check-secrets: $f is not sops-encrypted" >&2
-                  exit 1
-                fi
-              done
-
-              touch "$out"
-            '';
-        };
+            touch "$out"
+          '';
+      };
     };
 }

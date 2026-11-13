@@ -173,14 +173,25 @@ indistinguishable from a fleet host.
 
 ### Checks
 
-`nix flake check` builds both hosts, runs `treefmt`, and greps the tree for plaintext key
-material. That is all of it - there are no fleet invariants. A broken one shows up when
-the machine boots, deploys are atomic, and `nixos-rebuild` builds before it switches.
+`nix flake check` builds both hosts, runs `treefmt`, greps the tree for plaintext key
+material, and runs `routing`. All of them are in [flake/checks.nix](modules/flake/checks.nix).
 
-The secrets scan is the exception worth keeping: committing a private key to a public repo
-is the one mistake that cannot be taken back. It is in
-[flake/checks.nix](modules/flake/checks.nix), and it assembles its own search strings from
-fragments so that the file does not match itself.
+`routing` is for what still builds but is wrong - the failures the comments here call
+silent, because nothing errors when they happen. It reads every host and fails on:
+
+- a port open anywhere but the LAN interface, or a rule there without the subnet match;
+- a feature and its port disagreeing - sshd and 22, Sunshine and 47989, a user's
+  Syncthing and 22000 reaching the host through the expose policy;
+- a home-relative path in `environment.persistence`, or a user missing what the user-scope
+  and host-to-user `persist` routes should have put in their home;
+- a user's Syncthing devices not being every announcing host plus `fleet.externalPeers`.
+
+It also forces each host's disko script, the only place that reads the disk path, and
+builds each `nftables.service`, which runs `nft --check` on its ruleset.
+
+The secrets scan guards the one mistake a public repo cannot take back: a committed
+private key. It assembles its own search strings from fragments so that the file does not
+match itself.
 
 ### Deliberate Nix settings
 
@@ -282,12 +293,10 @@ machine you are sitting at, from any directory, use the `n*` aliases in
 `nfmt`, `nclean`.
 
 There is no wrapper for the things nix already does. `nix flake check` builds
-both hosts, checks formatting and greps for plaintext key material; `nix fmt`
-runs nixfmt, deadnix and statix; `nix flake update` updates the inputs.
-Building a host is the check that matters: it catches anything that has stopped
-evaluating or building.
+both hosts and runs the checks above; `nix fmt` runs nixfmt, deadnix and statix;
+`nix flake update` updates the inputs.
 
-CI does not build the closures. It runs the same three checks, then instantiates every
+CI does not build the closures. It runs the four checks, then instantiates every
 host - forcing `toplevel.drvPath` evaluates the whole module system, and every `assertions`
 entry in the tree with it, without realising a single output. The host list is derived from
 `nixosConfigurations`, so a new host is covered without touching
