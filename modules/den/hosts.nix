@@ -59,6 +59,7 @@
           };
           # Verify via 'ip -br addr' on host.
           networking.lanInterface = "enp8s0";
+          gnome.xkbLayout = "gb";
         };
         users.tomwrw = { };
       };
@@ -76,6 +77,7 @@
           };
           # Verify via 'ip -br addr' on host.
           networking.lanInterface = "wlp0s20f3";
+          gnome.xkbLayout = "gb";
         };
         users.tomwrw = { };
       };

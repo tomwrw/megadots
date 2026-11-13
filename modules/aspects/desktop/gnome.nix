@@ -1,15 +1,25 @@
-_: {
+{ lib, ... }:
+{
   # GNOME and GDM, the keyboard layout, and the state worth keeping across a
   # rollback.
   den.aspects.gnome = {
+    # Which keyboard is plugged into the machine, so the host's: set in the
+    # roster as settings.gnome.xkbLayout.
+    settings.xkbLayout = lib.mkOption {
+      type = lib.types.str;
+      default = "us";
+      description = "XKB layout for the GNOME session and the GDM greeter.";
+      example = "gb";
+    };
+
     nixos =
-      { pkgs, ... }:
+      { host, pkgs, ... }:
       {
         programs.dconf.enable = true;
 
         # A desktop setting rather than a locale one: GNOME reads it for the
         # session default input source, and a headless host has no use for it.
-        services.xserver.xkb.layout = "gb";
+        services.xserver.xkb.layout = host.settings.gnome.xkbLayout;
 
         # No xdg.portal.enable or services.libinput.enable here, the GNOME
         # module already turns both on.
