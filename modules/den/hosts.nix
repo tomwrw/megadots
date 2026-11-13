@@ -58,7 +58,10 @@
             swapSize = "48G";
           };
           # Verify via 'ip -br addr' on host.
-          networking.lanInterface = "enp8s0";
+          networking = {
+            lanInterface = "enp8s0";
+            lanSubnets = [ "10.20.0.0/16" ];
+          };
           gnome.xkbLayout = "gb";
         };
         users.tomwrw = { };
@@ -76,7 +79,10 @@
             swapSize = "24G";
           };
           # Verify via 'ip -br addr' on host.
-          networking.lanInterface = "wlp0s20f3";
+          networking = {
+            lanInterface = "wlp0s20f3";
+            lanSubnets = [ "10.20.0.0/16" ];
+          };
           gnome.xkbLayout = "gb";
         };
         users.tomwrw = { };

@@ -10,6 +10,21 @@ _: {
     # inside a VM. The client side is virt-manager.
     programs.virt-manager.enable = true;
 
+    # DHCP and DNS for guests on the default NAT network, which libvirt serves
+    # from the host on virbr0. Under nftables (system/networking.nix) libvirt's
+    # own table accepting them is not enough: the host's input chain is a
+    # separate chain with a drop policy, so it has to allow them too. Only these
+    # three, and only on the bridge libvirt owns - not the trustedInterfaces
+    # shortcut, which would hand guests every port on the host. Not through the
+    # firewall quirk either, which is for LAN ports.
+    networking.firewall.interfaces.virbr0 = {
+      allowedUDPPorts = [
+        53
+        67
+      ];
+      allowedTCPPorts = [ 53 ];
+    };
+
     # virt-secret-init-encryption.service writes the secrets key into this
     # directory without creating it, so on the first boot of a fresh
     # impermanent root it can lose the race against whatever else makes it.

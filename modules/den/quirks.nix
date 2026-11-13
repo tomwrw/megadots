@@ -49,11 +49,14 @@
     [ (pipe.from "persist" [ pipe.expose ]) ];
 
   # LAN-scoped firewall ports: { tcp = [ ... ]; udp = [ ... ]; }, aggregated by
-  # core.networking onto the host's settings.networking.lanInterface.
+  # core.networking and accepted only on the host's LAN interface, from its LAN
+  # subnets (settings.networking).
   #
   # No per-entry interface and no global escape hatch, because LAN-only is the
   # whole point. An aspect should never set networking.firewall.* itself, or a
-  # module's own openFirewall option, which opens the port everywhere.
+  # module's own openFirewall option, which opens the port everywhere. The one
+  # exception is system/libvirt.nix, and only for DHCP and DNS on the VM bridge
+  # it creates: that traffic comes from guests, not from the LAN.
   den.quirks.firewall = {
     description = "LAN-scoped firewall ports an aspect needs: { tcp = [ ... ]; udp = [ ... ]; }";
   };

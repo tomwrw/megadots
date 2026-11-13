@@ -145,13 +145,13 @@ and every policy that routes one, live in [den/quirks.nix](modules/den/quirks.ni
 firewall.tcp = [ 47984 47989 47990 48010 ];
 
 # ...and aspects/system/networking.nix is the single place that turns every such
-# declaration into interface-scoped rules on host.settings.networking.lanInterface.
+# declaration into nftables rules: on the host's LAN interface, from its LAN subnets.
 ```
 
 | Quirk | Carries |
 | --- | --- |
 | `persist` | `system` paths for `environment.persistence`, `home` paths for `home.persistence` |
-| `firewall` | LAN-scoped ports, aggregated onto the host's interface |
+| `firewall` | LAN-only ports, accepted on the host's LAN interface from its LAN subnets |
 | `theme` | the base16 scheme and wallpaper, read by Stylix at *both* scopes |
 | `syncthing-peer` | one device in the mesh, produced per host and consumed per user |
 | `terminal` | how to run a command in a terminal window, so no aspect names one |
@@ -205,11 +205,13 @@ Things that are deliberate rather than missed, so you can judge whether they sui
   module into `home-manager.sharedModules` as well; the module system keys that
   differently from den's import, evaluates it twice, and dies on `stylix.base16` being
   read-only and set twice.
-- **LAN-scoped firewall rules are weaker on a laptop.** Every port is opened on
-  `host.settings.networking.lanInterface` rather than globally, which is a real improvement on a
-  desktop. On `flatmate` that interface is the Wi-Fi adapter, so it is the same interface
-  at home and in a cafe - SSH and Syncthing are reachable on any network it joins. Source
-  subnet matching (which needs the nftables backend) is the actual fix.
+- **The LAN boundary is a source subnet, so it has one residual edge.** Every port an
+  aspect asks for is accepted only on the host's LAN interface and only from its
+  `settings.networking.lanSubnets` (nftables). On `flatmate` the interface is the Wi-Fi
+  adapter, so it is the subnet that keeps SSH and Syncthing closed on a cafe network - a
+  foreign network that happens to reuse the same subnet would still match. The subnets
+  are IPv4 only, so IPv6 mDNS and link-local Syncthing addresses from the LAN are refused;
+  IPv4 carries both.
 - **`trusted-users` includes `@wheel`, on a host that signs its own boot chain.** A trusted
   user can get arbitrary content into the store, and `endgame` is the machine that then
   signs whatever it boots with its Secure Boot key.
@@ -328,8 +330,8 @@ machine.
    builds fine, then Home Manager activation fails on the new machine.
 5. **The roster entry** in [modules/den/hosts.nix](modules/den/hosts.nix): the system disk
    and swap size under `settings.disko` (a stable `/dev/disk/by-id/` path), the LAN
-   interface name from `ip -br link` under `settings.networking`, and the Syncthing device
-   id and folder under `settings.syncthing`.
+   interface name from `ip -br link` and the LAN's subnets under `settings.networking`, and
+   the Syncthing device id and folder under `settings.syncthing`.
 6. **`modules/hosts/<name>/`** with a `default.nix` listing the aspects it takes and a
    `_hardware.nix` from `nixos-generate-config`.
 
