@@ -18,11 +18,12 @@ let
   ];
 in
 {
-  # Three checks, and treefmt and flake-file add their own.
+  # Four checks, and treefmt and flake-file add their own.
   #
   # Building every host catches anything that has stopped evaluating or
   # building. routing catches what still builds but is wrong: the failures this
   # repo's comments call silent, because nothing errors when they happen.
+  # controls proves that routing and the guards can still fail at all.
   perSystem =
     { pkgs, system, ... }:
     let
@@ -134,6 +135,69 @@ in
       nftUnits = lib.mapAttrsToList (_: nixos: nixos.config.systemd.units."nftables.service".unit) (
         lib.filterAttrs (_: nixos: nixos.config.networking.nftables.enable) hosts
       );
+
+      # The guards in the tree and the facts above only ever see healthy hosts,
+      # where passing proves nothing about whether they can still fail. These are
+      # the real hosts with something deliberately broken, through
+      # extendModules, and every expectation has to fire - so a guard that has
+      # stopped being able to fail, a typo in the option it reads, say, breaks
+      # CI instead of passing forever. Named hosts on purpose: these are the
+      # ones that carry the guards.
+      controls = lib.optionals (hosts ? endgame && hosts ? flatmate) (
+        let
+          net = config.den.hosts.${system}.endgame.settings.networking;
+          endgame = hosts.endgame.extendModules {
+            modules = [
+              (
+                { lib, ... }:
+                {
+                  hardware.cpu.amd.updateMicrocode = lib.mkForce false;
+                  services.displayManager.enable = lib.mkForce false;
+                  networking.firewall.allowedTCPPorts = [ 9 ];
+                  services.sunshine.enable = lib.mkForce false;
+                  networking.firewall.extraInputRules = lib.mkAfter "iifname \"${net.lanInterface}\" ip saddr { ${lib.concatStringsSep ", " net.lanSubnets} } tcp dport { 9, 9 } accept";
+                }
+              )
+            ];
+          };
+          flatmate = hosts.flatmate.extendModules {
+            modules = [ ({ lib, ... }: { boot.kernelParams = lib.mkForce [ ]; }) ];
+          };
+
+          assertionFired =
+            nixos: needle: lib.any (a: !a.assertion && lib.hasInfix needle a.message) nixos.config.assertions;
+          factFired =
+            name: nixos: msg:
+            lib.any (f: !f.ok && f.msg == "${name}: ${msg}") (factsOf name nixos);
+        in
+        [
+          {
+            what = "the Zen 4 kernel guard (system/linux-kernel.nix)";
+            fired = assertionFired endgame "lto-znver4";
+          }
+          {
+            what = "the workstation desktop guard (roles/workstation.nix)";
+            fired = assertionFired endgame "no desktop aspect";
+          }
+          {
+            what = "the Surface standby guard (hardware/surface-pro.nix)";
+            fired = assertionFired flatmate "mem_sleep_default";
+          }
+          {
+            what = "routing: a port open on every interface";
+            fired = factFired "endgame" endgame "a port is open on every interface";
+          }
+          {
+            what = "routing: Sunshine and its port disagreeing";
+            fired = factFired "endgame" endgame "Sunshine and port 47989 disagree";
+          }
+          {
+            what = "routing: a port twice in one rule";
+            fired = factFired "endgame" endgame "a port is listed twice in one rule";
+          }
+        ]
+      );
+      unfired = map (c: c.what) (lib.filter (c: !c.fired) controls);
     in
     {
       checks = lib.mapAttrs (_: nixos: nixos.config.system.build.toplevel) hosts // {
@@ -143,6 +207,14 @@ in
           ${lib.concatMapStrings (u: "test -e ${u}\n") nftUnits}
           ${lib.optionalString (failures != [ ]) ''
             printf 'check-routing: %s\n' ${lib.escapeShellArgs failures} >&2
+            exit 1
+          ''}
+          touch "$out"
+        '';
+
+        controls = pkgs.runCommand "check-controls" { } ''
+          ${lib.optionalString (unfired != [ ]) ''
+            printf 'check-controls: no longer fires: %s\n' ${lib.escapeShellArgs unfired} >&2
             exit 1
           ''}
           touch "$out"

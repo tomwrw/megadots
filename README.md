@@ -183,9 +183,10 @@ indistinguishable from a fleet host.
 ### Checks
 
 `nix flake check` builds both hosts, runs `treefmt`, greps the tree for plaintext key
-material, and runs `routing` - all in [flake/checks.nix](modules/flake/checks.nix) - and
-`check-sops-config`, which fails while `.sops.yaml` is not what
-[flake/sops-config.nix](modules/flake/sops-config.nix) renders from the roster.
+material, and runs `routing` and `controls` - all in
+[flake/checks.nix](modules/flake/checks.nix) - and `check-sops-config`, which fails while
+`.sops.yaml` is not what [flake/sops-config.nix](modules/flake/sops-config.nix) renders
+from the roster.
 
 `routing` is for what still builds but is wrong - the failures the comments here call
 silent, because nothing errors when they happen. It reads every host and fails on:
@@ -199,6 +200,13 @@ silent, because nothing errors when they happen. It reads every host and fails o
 
 It also forces each host's disko script, the only place that reads the disk path, and
 builds each `nftables.service`, which runs `nft --check` on its ruleset.
+
+`controls` is what makes those green results mean something. A check that only ever sees
+healthy hosts passes whether or not it can still fail, so this one builds the real hosts
+with something deliberately broken (through `extendModules`) and fails if any of these
+stops firing: the Zen 4 kernel guard, the workstation desktop guard, the Surface standby
+guard, and the `routing` facts for a port open everywhere, Sunshine without its port, and
+a port listed twice in one rule.
 
 The secrets scan guards the one mistake a public repo cannot take back: a committed
 private key. It assembles its own search strings from fragments so that the file does not
@@ -308,7 +316,7 @@ There is no wrapper for the things nix already does. `nix flake check` builds
 both hosts and runs the checks above; `nix fmt` runs nixfmt, deadnix and statix;
 `nix flake update` updates the inputs.
 
-CI does not build the closures. It runs the five checks, then instantiates every
+CI does not build the closures. It runs the six checks, then instantiates every
 host - forcing `toplevel.drvPath` evaluates the whole module system, and every `assertions`
 entry in the tree with it, without realising a single output. The host list is derived from
 `nixosConfigurations`, so a new host is covered without touching

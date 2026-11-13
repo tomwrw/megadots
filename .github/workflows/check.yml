@@ -29,14 +29,17 @@ jobs:
           extra_nix_config: |
             experimental-features = nix-command flakes
       # routing is modules/flake/checks.nix: the routed facts on every host,
-      # plus each host's nft --check. check-sops-config fails while .sops.yaml
-      # is not what modules/flake/sops-config.nix renders from the roster.
+      # plus each host's nft --check; controls breaks copies of the hosts on
+      # purpose and fails if a guard or a routing fact no longer fires.
+      # check-sops-config fails while .sops.yaml is not what
+      # modules/flake/sops-config.nix renders from the roster.
       - run: |
           nix build --print-build-logs --no-link \
             .#checks.x86_64-linux.treefmt \
             .#checks.x86_64-linux.check-flake-file \
             .#checks.x86_64-linux.secrets \
             .#checks.x86_64-linux.routing \
+            .#checks.x86_64-linux.controls \
             .#checks.x86_64-linux.check-sops-config
 
       # writeShellApplication runs shellcheck at build time, so building the
