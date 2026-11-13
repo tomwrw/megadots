@@ -30,8 +30,9 @@
       # home.shellAliases and not programs.zsh.shellAliases - see apps/shell.nix.
       home.shellAliases = {
         # Rebuild. nh wraps nixos-rebuild with a package diff and nom progress;
-        # it finds the flake through NH_OS_FLAKE, set in apps/cli-apps.nix, so
-        # none of these need to be run from the checkout.
+        # it finds the flake through NH_OS_FLAKE, set from users/tomwrw's
+        # programs.nh.osFlake (apps/nh.nix explains), so none of these need to
+        # be run from the checkout.
         nr = "nh os switch -H ${host.name}";
         nb = "nh os build -H ${host.name}";
         nt = "nh os test -H ${host.name}"; # activate now, leave the bootloader alone

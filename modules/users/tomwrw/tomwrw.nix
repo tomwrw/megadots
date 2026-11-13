@@ -29,6 +29,7 @@ in
       den.aspects.btop
       den.aspects.cli-apps
       den.aspects.direnv
+      den.aspects.nh
       den.aspects.ghostty
       den.aspects.neovim
       # The parent carries the shell-agnostic aliases, the sub-aspect is the
@@ -138,6 +139,19 @@ in
         stylix.targets.obsidian.vaultNames = [
           "${config.home.homeDirectory}/Syncthing/02 Area/Notes"
         ];
+
+        # Where this checkout lives, for apps/nh.nix: exports NH_OS_FLAKE, which
+        # is what lets the nix aliases in system/nix.nix and nfmt/nopt reach this
+        # repo from any directory. The mutable checkout, deliberately - not
+        # inputs.self, which evaluates to a /nix/store path that nix flake
+        # update cannot write a lock file into. Same homeDirectory-relative
+        # shape as the vault above, out of the same Syncthing tree, so it
+        # resolves on every host that syncs it.
+        #
+        # One consequence: "nh os switch" now means this flake even while
+        # standing in another checkout. "nh os switch ." overrides it for the
+        # one-off.
+        programs.nh.osFlake = "${config.home.homeDirectory}/Syncthing/02 Area/Development/megadots";
 
         programs.git.settings.user.name = "tomwrw";
         programs.git.settings.user.email = email;
