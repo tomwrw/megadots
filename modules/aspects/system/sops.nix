@@ -1,4 +1,4 @@
-{ inputs, ... }:
+{ inputs, lib, ... }:
 let
   # Home-relative, because that is what persist.home deals in. The homeManager
   # block turns it back into an absolute path against home.homeDirectory rather
@@ -15,6 +15,15 @@ in
   # sops-nix at both system and user scope, with the age key directory kept
   # across the rollback.
   den.aspects.sops = {
+    # No default: a host's secrets file is encrypted to it, so a host without
+    # one has no rule in .sops.yaml. Read by flake/sops-config.nix, not by the
+    # system - the private half is the USB's age.txt.
+    settings.recipient = lib.mkOption {
+      type = lib.types.str;
+      description = "This host's public age recipient: what its secrets file is encrypted to.";
+      example = "age1...";
+    };
+
     # The directory rather than the keys.txt inside it, matching apps/ssh.nix: a
     # deploy drops the key here before the machine has ever booted, so the
     # container covers the file however it arrives. It also sidesteps

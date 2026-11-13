@@ -268,7 +268,8 @@ nix run .#rebuild endgame         # switch a remote host (pushes a locally-built
 nix run .#deploy endgame          # bare-metal install via nixos-anywhere (formats disks)
 nix run .#enroll-fido2 endgame    # add the inserted token to the LUKS header
 nix run .#luks-device endgame     # print the host's LUKS device path
-nix run .#secrets-updatekeys      # re-sync sops recipients after editing .sops.yaml
+nix run .#write-sops-config       # render .sops.yaml from the roster's recipients
+nix run .#secrets-updatekeys      # re-encrypt every secrets file to what .sops.yaml now says
 ```
 
 Inside `nix develop` the same tasks are on `$PATH` as bare commands, so the
@@ -325,12 +326,14 @@ machine.
    `--extra-files` copies as root.
 
    The USB path itself is `usbDefault` at the top of
-   [tasks.nix](modules/flake/tasks.nix), overridable with `MEGADOTS_USB`.
+   [tasks.nix](modules/flake/tasks.nix) - `/run/media/$USER/SURVIVOR/keys`, expanded when
+   the task runs - overridable with `MEGADOTS_USB`.
 
-2. **A `creation_rules` block for the new host** in [.sops.yaml](.sops.yaml) - one per
-   secrets file, listing its recipients. Adding a key to the recipient list is not enough;
-   without its own rule the host's secrets are encrypted to nobody. Then run
-   `nix run .#secrets-updatekeys`.
+2. **The host's public age recipient** as `settings.sops.recipient` in the roster, then
+   `nix run .#write-sops-config` and `nix run .#secrets-updatekeys`.
+   [.sops.yaml](.sops.yaml) is rendered from the roster by
+   [flake/sops-config.nix](modules/flake/sops-config.nix), so the host's rule comes with
+   its entry, and `check-sops-config` fails while the committed file is out of date.
 3. **`modules/hosts/<name>/secrets.yaml`** with at least `users/<user>/password`.
    Evaluation interpolates this path from the hostname, so a missing file fails the build.
 4. **`syncthing/<name>/{key,cert,guiPassword}` in `modules/users/<user>/secrets.yaml`** - the
@@ -339,8 +342,9 @@ machine.
    builds fine, then Home Manager activation fails on the new machine.
 5. **The roster entry** in [modules/den/hosts.nix](modules/den/hosts.nix): the system disk
    and swap size under `settings.disko` (a stable `/dev/disk/by-id/` path), the LAN
-   interface name from `ip -br link` and the LAN's subnets under `settings.networking`, and
-   the Syncthing device id and folder under `settings.syncthing`.
+   interface name from `ip -br link` and the LAN's subnets under `settings.networking`, the
+   Syncthing device id and folder under `settings.syncthing`, and the age recipient from
+   step 2 under `settings.sops`.
 6. **`modules/hosts/<name>/`** with a `default.nix` listing the aspects it takes and a
    `_hardware.nix` from `nixos-generate-config`.
 
@@ -352,7 +356,8 @@ secrets decryptable and its keys in place - no second pass, nothing to do by han
 ### Adapting this for yourself
 
 Fork it, then: replace `modules/users/` and `modules/hosts/` with your own, empty the
-roster in `modules/den/hosts.nix`, regenerate `.sops.yaml` with your own age keys, and
+roster in `modules/den/hosts.nix`, put your own age recipients there (`fleet.sops` and each
+host's `settings.sops.recipient`) and run `nix run .#write-sops-config`, and
 replace `assets/` (the wallpapers are not covered by this repo's licence - see
 [LICENSE](LICENSE)). The parts worth keeping are `modules/aspects/` and
 `modules/den/quirks.nix` - no aspect there names a host or a user, so they port across

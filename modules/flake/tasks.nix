@@ -1,10 +1,12 @@
 { config, lib, ... }:
 let
-  # The two things the old justfile kept as variables at the top of the file.
-  # user is the account these tasks reach a host through; usbDefault is a
-  # removable mount, so it takes an environment override rather than an edit.
-  user = "tomwrw";
-  usbDefault = "/run/media/tomwrw/SURVIVOR/keys";
+  # Where deploy looks for key material. A removable mount, so it takes an
+  # environment override (MEGADOTS_USB) rather than an edit; $USER is expanded
+  # when the task runs - whoever is at the keyboard, whose desktop mounted it.
+  usbDefault = "/run/media/$USER/SURVIVOR/keys";
+
+  # Every den host, whatever its system, by name.
+  roster = lib.foldl' (acc: hs: acc // hs) { } (lib.attrValues config.den.hosts);
 
   # Derived, not hardcoded, the same way flake/checks.nix derives its per-host
   # checks: a newly added host is never silently missing from the list a task
@@ -45,6 +47,25 @@ let
       exit 1
     fi
     shift
+  '';
+
+  # The account a task reaches HOST through: its one user in the roster. One,
+  # not the first of several - which account to SSH in as is not something to
+  # guess, so a host with more than one refuses until this says which. Runs
+  # after requireHost, so $host is always one of these.
+  requireUser = ''
+    case "$host" in
+    ${lib.concatMapStrings (
+      h:
+      let
+        users = lib.attrNames roster.${h}.users;
+      in
+      if lib.length users == 1 then
+        "  ${h}) user=${lib.escapeShellArg (lib.head users)} ;;\n"
+      else
+        "  ${h}) echo \"${h} has ${toString (lib.length users)} users in the roster; these tasks reach a host as its only user\" >&2; exit 1 ;;\n"
+    ) hosts}
+    esac
   '';
 in
 {
@@ -167,8 +188,9 @@ in
         description = "Switch HOST to a locally-built closure over SSH.";
         text = ''
           ${requireHost}
+          ${requireUser}
           nixos-rebuild switch --flake ".#$host" \
-            --target-host "${user}@$host" --sudo --ask-sudo-password "$@"
+            --target-host "$user@$host" --sudo --ask-sudo-password "$@"
         '';
       };
 
@@ -212,8 +234,9 @@ in
         ];
         text = ''
           ${requireHost}
+          ${requireUser}
           dev="$(luks-device "$host")"
-          ssh -t "${user}@$host" \
+          ssh -t "$user@$host" \
             sudo systemd-cryptenroll --fido2-device=auto --fido2-with-client-pin=yes "$dev"
         '';
       };
@@ -227,12 +250,13 @@ in
         ];
         text = ''
           ${requireHost}
+          ${requireUser}
           dev="$(luks-device "$host")"
           if [ "$host" = "$(hostname)" ]; then
             sudo cryptsetup open --test-passphrase "$dev" \
               && sudo systemd-cryptenroll --wipe-slot=fido2 "$dev"
           else
-            ssh -t "${user}@$host" \
+            ssh -t "$user@$host" \
               "sudo cryptsetup open --test-passphrase '$dev' && sudo systemd-cryptenroll --wipe-slot=fido2 '$dev'"
           fi
         '';
