@@ -334,7 +334,9 @@ machine.
 
    Modes are copied from the USB with `cp -a`, so a private key has to be `0600` *there*.
    Ownership is handled by nixos-anywhere's `--chown`, which runs during the install -
-   `--extra-files` copies as root.
+   `--extra-files` copies as root - with each user's uid:gid read from the host's own
+   config, so the uid has to be pinned. A `users/<name>/` for someone the host does not
+   have stops the deploy.
 
    The USB path itself is `usbDefault` at the top of
    [tasks.nix](modules/flake/tasks.nix) - `/run/media/$USER/SURVIVOR/keys`, expanded when

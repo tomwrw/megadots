@@ -67,6 +67,35 @@ let
     ) hosts}
     esac
   '';
+
+  # uid:gid for a user's seeded home, read from the host's own config rather
+  # than assumed. Numbers, because deploy runs against an installer that has
+  # no account for them - which is also why the uid must be pinned: one
+  # allocated at activation does not exist yet when the files land.
+  ownerOf =
+    h: u:
+    let
+      c = config.flake.nixosConfigurations.${h}.config;
+      account = c.users.users.${u};
+      gid = c.users.groups.${account.group}.gid;
+    in
+    if account.uid == null || gid == null then
+      throw "flake/tasks.nix: deploy seeds ${u}'s home on ${h}, which needs a pinned uid and gid (users.users.${u}.uid, users.groups.${account.group}.gid)."
+    else
+      "${toString account.uid}:${toString gid}";
+
+  # Sets $owner for the USB's users/$name/ on $host. A tree for someone the
+  # host does not have is refused, rather than copied in as a stray home.
+  requireOwner = ''
+    case "$host:$name" in
+    ${
+      lib.concatMapStrings (
+        h:
+        lib.concatMapStrings (u: "  ${h}:${u}) owner=${ownerOf h u} ;;\n") (lib.attrNames roster.${h}.users)
+      ) hosts
+    }  *) echo "the USB has users/$name, but $host has no such user in the roster" >&2; exit 1 ;;
+    esac
+  '';
 in
 {
   # The repo's own tasks, as flake apps. Replaces a justfile.
@@ -140,21 +169,16 @@ in
             "$staging/persist/var/lib/sops-nix/key.txt"
 
           # -a keeps the modes off the USB, so a 0600 private key stays 0600 and
-          # sshd/sops do not refuse it. Check them there, not here.
-          for u in "$usb"/users/*/; do
-            [ -d "$u" ] || continue
-            install -d "$staging/persist/home/$(basename "$u")"
-            cp -a "$u." "$staging/persist/home/$(basename "$u")/"
-          done
-
-          # uid:gid rather than names: this runs against the installer image,
-          # which has no account for my user. 1000:100 is the first normal user
-          # and the 'users' group, which is what den.batteries.primary-user
-          # creates.
+          # sshd/sops do not refuse it. Check them there, not here. Ownership is
+          # the host's: requireOwner reads each user's uid:gid from its config.
           chown_args=()
           for u in "$usb"/users/*/; do
             [ -d "$u" ] || continue
-            chown_args+=(--chown "/persist/home/$(basename "$u")" 1000:100)
+            name=$(basename "$u")
+            ${requireOwner}
+            install -d "$staging/persist/home/$name"
+            cp -a "$u." "$staging/persist/home/$name/"
+            chown_args+=(--chown "/persist/home/$name" "$owner")
           done
 
           nixos-anywhere \
