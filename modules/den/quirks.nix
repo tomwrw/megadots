@@ -28,6 +28,11 @@
   # An aspect names only its own paths. Nothing here mentions impermanence or
   # /persist - core.impermanence is the only consumer, and it is what decides
   # the store exists at all.
+  #
+  # A path claimed twice is an eval error, not a second bind mount. impermanence
+  # pools the system entries with every Home Manager user's and asserts that no
+  # directory or file appears in it more than once, so two aspects persisting the
+  # same path have to be reconciled rather than racing.
   den.quirks.persist = {
     description = "Paths that survive the rollback: { system = { directories, files }; home = { directories, files }; }";
   };

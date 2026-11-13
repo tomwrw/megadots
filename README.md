@@ -52,8 +52,8 @@ service on every boot; `/nix`, `/persist` and swap are separate subvolumes that 
 boot.
 
 The desktop is a host's choice, not the `workstation` aspect's - the same way the
-bootloader is. That is what let `endgame` run COSMIC for a while and go back to GNOME
-without anything shared changing.
+bootloader is - so moving a machine to another desktop is an edit to that host's include
+list and nothing shared.
 
 ## What den gives you
 
@@ -101,7 +101,7 @@ modules/
 ├── aspects/              # every aspect, filed by what it is
 │   ├── roles/            #   base, workstation, gaming, dev
 │   ├── system/           #   the OS itself: boot, disks, kernel, nix, networking, security
-│   ├── desktop/          #   cosmic, gnome, stylix, fonts, networkmanager
+│   ├── desktop/          #   gnome, stylix, fonts, networkmanager
 │   ├── hardware/         #   opt-in support, and per-model profiles
 │   └── apps/             #   every user-facing app, one file each
 ├── den/                  # defaults, the host roster, the schema, the quirks
@@ -199,19 +199,6 @@ security trade-offs:
 
 Things that are deliberate rather than missed, so you can judge whether they suit you:
 
-- **The COSMIC aspect is carried, not used.** No host has run COSMIC since `endgame` moved
-  back to GNOME, and nothing evaluates it any more - so treat
-  [desktop/cosmic.nix](modules/aspects/desktop/cosmic.nix) as last-known-good rather than
-  known-to-work. It stays because switching back is a one-line change.
-- **COSMIC is configured by hand, not declaratively.** home-manager has no COSMIC modules
-  at all, so there is no `programs.cosmic-*` and no dconf equivalent. Every panel, theme
-  and shortcut choice is made in the UI and written to `~/.config/cosmic` as RON, which
-  makes the `persist.home` entry in that aspect the *entire* mechanism by which the
-  desktop survives a boot - the opposite of [gnome.nix](modules/aspects/desktop/gnome.nix),
-  where `dconf.settings` carries the decisions that matter.
-- **Stylix does not theme COSMIC.** There is no cosmic target in the Stylix version this
-  flake pins. GTK applications still follow the palette, but COSMIC's own shell uses its
-  own theme system and is set by hand. It costs nothing today, with both hosts on GNOME.
 - **Stylix's own Home Manager auto-import is switched off.** Stylix is applied at both
   scopes, each half reading the same `theme` quirk. Leaving
   `homeManagerIntegration.autoImport` at its default has Stylix push its Home Manager

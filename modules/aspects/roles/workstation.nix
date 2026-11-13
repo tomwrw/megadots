@@ -5,10 +5,10 @@
   # handed fourteen font packages and a Wi-Fi daemon it cannot drive.
   #
   # No desktop environment, deliberately. The choice sits on the host next to
-  # its bootloader, which is what let endgame run COSMIC for a while and go back
-  # to GNOME without this file changing. Two desktops at once is a working
-  # session with the wrong greeter and two sets of portals; none at all builds
-  # perfectly and boots to a black screen.
+  # its bootloader, so moving a machine to another desktop never touches this
+  # file. Two desktops at once is a working session with the wrong greeter and
+  # two sets of portals; none at all builds perfectly and boots to a black
+  # screen.
   den.aspects.workstation.includes = [
     # Hardware the session needs
     den.aspects.audio
