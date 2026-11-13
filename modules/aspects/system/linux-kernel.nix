@@ -41,11 +41,27 @@
     includes = [ den.aspects.nyx-cache ];
 
     nixos =
-      { host, pkgs, ... }:
+      {
+        config,
+        host,
+        pkgs,
+        ...
+      }:
       let
         cfg = host.settings.linux-kernel;
       in
       {
+        # lto-znver4 is built for Zen 4 and dies on its first unsupported
+        # instruction anywhere else - at boot, not at eval. Eval cannot see the
+        # CPU, so it cannot tell Zen 4 from an older Zen, but it can see a host
+        # that is not AMD at all: _hardware.nix turns on the vendor's microcode.
+        assertions = [
+          {
+            assertion = cfg.variant != "lto-znver4" || config.hardware.cpu.amd.updateMicrocode;
+            message = "host ${host.name}: settings.linux-kernel.variant is \"lto-znver4\", which is AMD Zen 4 only, but this host loads no AMD microcode (hardware.cpu.amd.updateMicrocode). Use \"lto\" for the generic build.";
+          }
+        ];
+
         # The linuxPackages_cachyos-* sets live in nyx's overlay, not in its
         # packages output. The module defaults to building them against nyx.s
         # own nixpkgs pin rather than this flake.s, which is what makes the

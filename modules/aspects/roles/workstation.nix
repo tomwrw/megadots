@@ -9,14 +9,30 @@
   # file. Two desktops at once is a working session with the wrong greeter and
   # two sets of portals; none at all builds perfectly and boots to a black
   # screen.
-  den.aspects.workstation.includes = [
-    # Hardware the session needs
-    den.aspects.audio
-    den.aspects.bluetooth
-    den.aspects.graphics
+  den.aspects.workstation = {
+    includes = [
+      # Hardware the session needs
+      den.aspects.audio
+      den.aspects.bluetooth
+      den.aspects.graphics
 
-    # The session itself
-    den.aspects.fonts
-    den.aspects.networkmanager
-  ];
+      # The session itself
+      den.aspects.fonts
+      den.aspects.networkmanager
+    ];
+
+    # The black-screen half of the note above, caught at eval. Every desktop
+    # aspect brings its display manager, so a workstation without one has no
+    # desktop on the host.
+    nixos =
+      { config, host, ... }:
+      {
+        assertions = [
+          {
+            assertion = config.services.displayManager.enable;
+            message = "host ${host.name}: takes the workstation role but no desktop aspect (e.g. den.aspects.gnome) - it would build and boot to a black screen. Add one to hosts/${host.name}/default.nix.";
+          }
+        ];
+      };
+  };
 }
