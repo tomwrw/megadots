@@ -5,6 +5,9 @@
     inputs.nixpkgs.follows = "nixpkgs";
   };
 
+  # Firefox with its policies, add-ons and search set declaratively, and its
+  # profile directory persisted. desktop/stylix.nix themes it when included.
+
   # This is NOT ~/.mozilla/firefox. Home Manager defaults configPath to the XDG
   # location for current Firefox, so profiles.ini, user.js, chrome/ (where
   # Stylix writes) and extensions/ all land here. Check it by evaluating
@@ -12,7 +15,6 @@
   # ~/.mozilla/firefox loses the real profile and leaves an empty legacy
   # directory that Firefox prefers, so it opens an unmanaged profile with no
   # theme and no add-ons. Did exactly that to myself once.
-  # Firefox, themed through Stylix and with its profile directory persisted.
   den.aspects.firefox.persist.home.directories = [
     # The profile: cookies, history, container assignments and whatever the
     # extensions store. Home Manager rewrites its own half on activation, so

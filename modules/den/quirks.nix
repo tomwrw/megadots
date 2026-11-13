@@ -20,14 +20,16 @@
   #   persist.system.directories = [ "/var/lib/fwupd" ];   -> environment.persistence
   #   persist.home.directories   = [ ".ssh" ];             -> home.persistence
   #
-  # They cannot share one key. core.sops is included at host scope and at user
-  # scope, so a single flat list would push ".config/sops/age" into
+  # They cannot share one key. den.aspects.sops is included at host scope and
+  # at user scope, so a single flat list would push ".config/sops/age" into
   # environment.persistence as though it were an absolute path. Naming the two
   # means each consumer reads its own and ignores the other.
   #
-  # An aspect names only its own paths. Nothing here mentions impermanence or
-  # /persist - core.impermanence is the only consumer, and it is what decides
-  # the store exists at all.
+  # An aspect names only its own paths, never the store: no producer mentions
+  # impermanence or /persist. system/impermanence.nix is the only consumer, and
+  # it is what decides the store exists at all. The few aspects that do name
+  # /persist (sops, openssh, gnome) are not producers - each needs its file
+  # before or outside the bind mounts; README.md lists them.
   #
   # A path claimed twice is an eval error, not a second bind mount. impermanence
   # pools the system entries with every Home Manager user's and asserts that no
@@ -49,8 +51,8 @@
     [ (pipe.from "persist" [ pipe.expose ]) ];
 
   # LAN-scoped firewall ports: { tcp = [ ... ]; udp = [ ... ]; }, aggregated by
-  # core.networking and accepted only on the host's LAN interface, from its LAN
-  # subnets (settings.networking).
+  # system/networking.nix and accepted only on the host's LAN interface, from
+  # its LAN subnets (settings.networking).
   #
   # No per-entry interface and no global escape hatch, because LAN-only is the
   # whole point. An aspect should never set networking.firewall.* itself, or a

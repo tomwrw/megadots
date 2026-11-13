@@ -187,7 +187,7 @@
     ];
 
     # mDNS, from the avahi the GNOME module pulls in - so the port and the
-    # openFirewall override above belong here rather than in core.networking.
+    # openFirewall override above belong here rather than in system/networking.nix.
     firewall.udp = [ 5353 ];
 
     persist.system.directories = [

@@ -32,8 +32,8 @@ _: {
       };
     };
 
-    # LAN only, instead of openFirewall opening it everywhere. core.networking
-    # puts it on the right interface.
+    # LAN only, instead of openFirewall opening it everywhere. system/networking.nix
+    # puts it on the LAN interface, from the LAN's subnets.
     firewall.tcp = [ 22 ];
   };
 }

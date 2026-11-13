@@ -77,7 +77,7 @@
                         extraArgs = [ "-f" ];
 
                         # Snapshot the 'root' subvolume read-only while it's
-                        # still empty. core.ephemeral-btrfs restores this every
+                        # still empty. system/ephemeral-btrfs.nix restores this every
                         # boot, so it has to be taken at format time. Any later
                         # and it already has the system in it.
                         #

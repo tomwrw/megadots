@@ -2,7 +2,7 @@ _: {
   # Split out of the networking aspect, which every host takes through base.
   # NetworkManager is a desktop concern - it exists so GNOME's applet can pick
   # a Wi-Fi network - and a headless machine taking the baseline was getting a
-  # daemon it had no way to drive. core.networking keeps the parts that really
+  # daemon it had no way to drive. system/networking.nix keeps the parts that really
   # are universal: the firewall aggregation, the domain and the search list.
   # NetworkManager and the two directories that hold saved connections.
   den.aspects.networkmanager = {

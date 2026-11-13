@@ -57,7 +57,7 @@ list and nothing shared.
 
 ## What den gives you
 
-If you have not met [den](https://github.com/denful/den) before, four terms explain
+If you have not met [den](https://github.com/denful/den) before, five terms explain
 almost everything in this repo:
 
 - **aspect** - a named, self-contained feature. It can carry a `nixos` block, a
@@ -67,18 +67,27 @@ almost everything in this repo:
 - **`includes`** - how a host, a user or another aspect opts in.
   [roles/base.nix](modules/aspects/roles/base.nix) is nothing but a list of aspects every
   host takes.
-- **`provides.to-users`** - a host-scope aspect handing configuration to every user on
-  that host. Needed because a bare `homeManager` block on a host-scope aspect is silently
-  dropped; [gnome](modules/aspects/desktop/gnome.nix) uses it to deliver dconf settings.
+- **`provides.to-users`** / **`provides.to-hosts`** - crossing between a host and its
+  users. A bare `homeManager` block on a host-scope aspect is silently dropped, so
+  [gnome](modules/aspects/desktop/gnome.nix) hands its dconf settings down with
+  `to-users`; a user aspect's `nixos` block stays with the user (den #694), so
+  [ssh](modules/aspects/apps/ssh.nix) sends its one system setting up with `to-hosts`.
 - **quirk** + **policy** - a quirk is a named data channel an aspect writes to; a policy
   routes it. All of both live in [den/quirks.nix](modules/den/quirks.nix).
+- **settings** - a value an aspect needs that differs per machine. The aspect declares it
+  with a type and a default where one makes sense -
+  [networking](modules/aspects/system/networking.nix) declares `lanInterface` and
+  `lanSubnets` - and each host sets it in the roster. A required one left unset fails
+  eval naming the option. This is den's documented pattern, wired up in
+  [den/settings.nix](modules/den/settings.nix).
 
 ### Start here
 
 The shortest path through the repo, in reading order:
 
 1. [den/defaults.nix](modules/den/defaults.nix) - what every host and user gets, unasked.
-2. [den/hosts.nix](modules/den/hosts.nix) - the roster: per-host facts, and nothing else.
+2. [den/hosts.nix](modules/den/hosts.nix) - the roster: per-host facts and each host's
+   aspect settings, and nothing else.
 3. [hosts/endgame/default.nix](modules/hosts/endgame/default.nix) - a host as a readable
    manifest of the aspects it takes.
 4. [aspects/roles/base.nix](modules/aspects/roles/base.nix) - a role is just an aspect
@@ -104,8 +113,8 @@ modules/
 │   ├── desktop/          #   gnome, stylix, fonts, networkmanager
 │   ├── hardware/         #   opt-in support, and per-model profiles
 │   └── apps/             #   every user-facing app, one file each
-├── den/                  # defaults, the host roster, the schema, the quirks
-├── flake/                # flake plumbing: inputs, treefmt, checks, devShell, tasks
+├── den/                  # defaults, the host roster, the schema, settings, the quirks
+├── flake/                # flake plumbing: inputs, treefmt, checks, devShell, tasks, .sops.yaml
 ├── hosts/                # one directory per host: its aspects, _hardware.nix and secrets.yaml
 │   ├── endgame/
 │   └── flatmate/
@@ -305,7 +314,7 @@ entry in the tree with it, without realising a single output. The host list is d
 
 ### Bootstrapping a host from scratch
 
-Four things have to be in place before `nix run .#deploy <name>` will produce a working
+Six things have to be in place before `nix run .#deploy <name>` will produce a working
 machine.
 
 1. **USB key material.** The USB mirrors the destination: whatever is under
@@ -359,9 +368,13 @@ Fork it, then: replace `modules/users/` and `modules/hosts/` with your own, empt
 roster in `modules/den/hosts.nix`, put your own age recipients there (`fleet.sops` and each
 host's `settings.sops.recipient`) and run `nix run .#write-sops-config`, and
 replace `assets/` (the wallpapers are not covered by this repo's licence - see
-[LICENSE](LICENSE)). The parts worth keeping are `modules/aspects/` and
-`modules/den/quirks.nix` - no aspect there names a host or a user, so they port across
-unchanged.
+[LICENSE](LICENSE)). The parts worth keeping are `modules/aspects/` and `modules/den/` -
+no aspect names a host or a user, and what differs per machine is a setting in the
+roster. The one convention they share is the `/persist` store root: disko creates it and
+impermanence collects into it, while ephemeral-btrfs, sops (its age key), openssh (host
+keys) and gnome (`monitors.xml`) name it directly, because each needs its file before or
+outside impermanence's bind mounts. Keep it, or change it in those files and the deploy
+task together.
 
 ## Community
 
