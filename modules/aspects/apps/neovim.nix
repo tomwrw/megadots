@@ -80,7 +80,7 @@ in
         chosen = pick lib terminal;
       in
       {
-        imports = [ inputs.nvf.homeManagerModules.nvf ];
+        imports = [ inputs.nvf.homeModules.nvf ];
 
         assertions = guard lib terminal;
 

@@ -18,22 +18,27 @@ _: {
   #
   # Safe to try: the kernel keeps EEVDF resident and reverts every task to it
   # the moment the BPF scheduler exits, crashes or trips the starvation
-  # watchdog. 'systemctl stop scx' is the A/B switch, no reboot needed.
+  # watchdog. 'scxctl stop' (or 'systemctl stop scx_loader') is the A/B switch,
+  # no reboot needed.
   den.aspects.scheduler.nixos =
     { pkgs, ... }:
     {
-      services.scx = {
+      # scx-loader, which replaced nixpkgs' services.scx: a daemon that starts
+      # the default scheduler and lets scxctl switch schedulers at runtime.
+      services.scx-loader = {
         enable = true;
-        # rustscheds, not the default scx.full: bpfland and lavd are both Rust
-        # schedulers, so full only adds the C ones I will not run.
-        package = pkgs.scx.rustscheds;
+        # rustscheds, not scx.full: bpfland and lavd are both Rust schedulers,
+        # so full only adds the C ones I will not run. Also the module's own
+        # default today; said here so a change of default does not change this.
+        schedsPackages = [ pkgs.scx.rustscheds ];
         # CachyOS' documented default. Splits tasks into interactive and
         # regular by voluntary context-switch rate and queues the interactive
         # ones first, which is exactly "desktop stays responsive while
         # compiling". scx_lavd is the swap if this ever stalls - it is what
         # Valve ships on the Deck. Default flags first; '-P' (fill the
-        # higher-ranked cores first) is the one worth trying after.
-        scheduler = "scx_bpfland";
+        # higher-ranked cores first) is the one worth trying after. The module
+        # asserts it is one of the schedulers schedsPackages ships.
+        config.default_sched = "scx_bpfland";
       };
 
       # ananicy-cpp with CachyOS' rules: per-executable nice, ionice and
