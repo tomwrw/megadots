@@ -48,7 +48,7 @@
       endgame = {
         stateVersion = "26.05";
         syncthing.id = "O5ZE76L-VFVTOEB-LBIKRRS-LNJKJTN-SOPSNTS-NMTNUHO-OOO453I-PXDOBAI";
-        linux-kernel.variant = "lto-znver4";
+        settings.linux-kernel.variant = "lto-znver4";
         disk = {
           id = "/dev/disk/by-id/nvme-Sabrent_SB-RKT5-2TB_48836385600606";
           swapSize = "48G";

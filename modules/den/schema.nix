@@ -43,31 +43,6 @@
         example = "enp8s0";
       };
     };
-
-    options.linux-kernel.variant = lib.mkOption {
-      type = lib.types.enum [
-        "lto"
-        "lto-znver4"
-        "lts"
-        "server"
-        "hardened"
-        "gcc"
-        "rc"
-        "bore"
-        "bmq"
-        "eevdf"
-        "rt-bore"
-      ];
-      default = "lto";
-      description = ''
-        Which CachyOS kernel to take, named exactly as chaotic-cx/nyx names it:
-        the value is appended to linuxPackages_cachyos-. "lto" is the generic
-        build with no -march and is what plain linuxPackages_cachyos resolves
-        to; "lto-znver4" is AMD Zen 4 only.
-
-        Only a host that includes the linux-kernel aspect reads this.
-      '';
-    };
   };
 
   # The load-bearing line in this file, and the one with no error to guide you
