@@ -183,7 +183,9 @@ indistinguishable from a fleet host.
 ### Checks
 
 `nix flake check` builds both hosts, runs `treefmt`, greps the tree for plaintext key
-material, and runs `routing`. All of them are in [flake/checks.nix](modules/flake/checks.nix).
+material, and runs `routing` - all in [flake/checks.nix](modules/flake/checks.nix) - and
+`check-sops-config`, which fails while `.sops.yaml` is not what
+[flake/sops-config.nix](modules/flake/sops-config.nix) renders from the roster.
 
 `routing` is for what still builds but is wrong - the failures the comments here call
 silent, because nothing errors when they happen. It reads every host and fails on:
@@ -306,7 +308,7 @@ There is no wrapper for the things nix already does. `nix flake check` builds
 both hosts and runs the checks above; `nix fmt` runs nixfmt, deadnix and statix;
 `nix flake update` updates the inputs.
 
-CI does not build the closures. It runs the four checks, then instantiates every
+CI does not build the closures. It runs the five checks, then instantiates every
 host - forcing `toplevel.drvPath` evaluates the whole module system, and every `assertions`
 entry in the tree with it, without realising a single output. The host list is derived from
 `nixosConfigurations`, so a new host is covered without touching
