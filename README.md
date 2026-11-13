@@ -145,7 +145,7 @@ and every policy that routes one, live in [den/quirks.nix](modules/den/quirks.ni
 firewall.tcp = [ 47984 47989 47990 48010 ];
 
 # ...and aspects/system/networking.nix is the single place that turns every such
-# declaration into interface-scoped rules on host.network.lanInterface.
+# declaration into interface-scoped rules on host.settings.networking.lanInterface.
 ```
 
 | Quirk | Carries |
@@ -206,7 +206,7 @@ Things that are deliberate rather than missed, so you can judge whether they sui
   differently from den's import, evaluates it twice, and dies on `stylix.base16` being
   read-only and set twice.
 - **LAN-scoped firewall rules are weaker on a laptop.** Every port is opened on
-  `host.network.lanInterface` rather than globally, which is a real improvement on a
+  `host.settings.networking.lanInterface` rather than globally, which is a real improvement on a
   desktop. On `flatmate` that interface is the Wi-Fi adapter, so it is the same interface
   at home and in a cafe - SSH and Syncthing are reachable on any network it joins. Source
   subnet matching (which needs the nftables backend) is the actual fix.

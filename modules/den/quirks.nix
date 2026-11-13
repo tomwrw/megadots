@@ -49,7 +49,7 @@
     [ (pipe.from "persist" [ pipe.expose ]) ];
 
   # LAN-scoped firewall ports: { tcp = [ ... ]; udp = [ ... ]; }, aggregated by
-  # core.networking onto host.network.lanInterface.
+  # core.networking onto the host's settings.networking.lanInterface.
   #
   # No per-entry interface and no global escape hatch, because LAN-only is the
   # whole point. An aspect should never set networking.firewall.* itself, or a

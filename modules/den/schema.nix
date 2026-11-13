@@ -22,14 +22,6 @@
       description = "The NixOS release this host was first installed with. Set once, at install, and never changed.";
       example = "26.05";
     };
-
-    options.network = {
-      lanInterface = lib.mkOption {
-        type = lib.types.str;
-        description = "Primary LAN interface name, for scoping firewall rules to the local network.";
-        example = "enp8s0";
-      };
-    };
   };
 
   # The load-bearing line in this file, and the one with no error to guide you
