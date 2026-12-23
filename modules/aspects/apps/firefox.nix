@@ -150,10 +150,6 @@
           in
           [
             {
-              package = bitwarden;
-              settings = pinned;
-            }
-            {
               package = proton-pass;
               settings = pinned;
             }
