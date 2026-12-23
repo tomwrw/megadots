@@ -11,7 +11,12 @@
   # of it. A host-scope app like apps/sunshine.nix.
   den.aspects.punktfunk = {
     nixos =
-      { host, lib, ... }:
+      {
+        host,
+        lib,
+        pkgs,
+        ...
+      }:
       {
         imports = [ inputs.punktfunk.nixosModules.default ];
 
@@ -45,6 +50,18 @@
           # The default, stated because it is the expensive choice: a patched
           # gamescope compiled from source, for HDR10 off gamescope sessions.
           gamescopeHdr = true;
+
+          # libinput 1.33 added LIBINPUT_SWITCH_CAMERA_LENS_COVER, which the wlroots
+          # vendored in gamescope 3.17.0 doesn't handle, and wlroots builds with
+          # -Werror. The unhandled case already returns false and logs, so make the
+          # warning non-fatal. Drop once punktfunk pins a gamescope with a newer wlroots.
+          gamescopePackage =
+            (inputs.punktfunk.lib.packagesWith pkgs).punktfunk-gamescope.overrideAttrs
+              (old: {
+                env = (old.env or { }) // {
+                  NIX_CFLAGS_COMPILE = toString (old.env.NIX_CFLAGS_COMPILE or "") + " -Wno-error=switch";
+                };
+              });
 
           # 47990 is Sunshine's web UI as well as punktfunk's management API, and
           # with gamestream off (the default) it is the only port the two share.
