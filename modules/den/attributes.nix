@@ -53,6 +53,14 @@ in
   # pools the system entries with every Home Manager user's and asserts that no
   # directory or file appears in it more than once, so two aspects persisting the
   # same path have to be reconciled rather than racing.
+  #
+  # Both persist and the firewall attribute below are read at host scope, so
+  # only a host-scope aspect may emit them - a role, a host, or anything those
+  # include. From a user-scope aspect they stay in the user's pool and are
+  # dropped with no error; persistHome is the one a user aspect can emit. If a
+  # user aspect ever needs a system path or a port, add
+  # den.batteries.user-attributes { attributes = [ "persist" "firewall" ]; }
+  # to den.schema.host.includes below - den's own battery for exactly this.
   den.attributes.persist = {
     description = "System paths that survive the rollback: { directories, files }";
     type = paths;
@@ -147,20 +155,5 @@ in
     { host, ... }:
     [ (den.lib.policy.pipe.from "theme" [ ]) ];
 
-  den.schema.host.includes = [
-    den.policies.theme
-
-    # The attributes a user-scope aspect emits but a host-scope aspect reads:
-    # system paths for impermanence and LAN ports for networking. Without this
-    # they stay in the user scope and are dropped with no error. The host takes
-    # them, rather than each user exposing them, because what reaches a machine
-    # is the machine's call. persistHome is not listed: it is read in the user
-    # scope it is emitted in.
-    (den.batteries.user-attributes {
-      attributes = [
-        "persist"
-        "firewall"
-      ];
-    })
-  ];
+  den.schema.host.includes = [ den.policies.theme ];
 }

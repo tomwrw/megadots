@@ -28,8 +28,8 @@
       let
         cfg = host.settings.networking;
 
-        # lib.unique because an aspect included at both host and user scope
-        # contributes its ports twice once pipe.expose has run.
+        # lib.unique because two aspects can ask for the same port - gnome and
+        # punktfunk both want 5353 for mDNS.
         tcp = lib.unique (lib.concatMap (f: f.tcp) firewall);
         udp = lib.unique (lib.concatMap (f: f.udp) firewall);
 

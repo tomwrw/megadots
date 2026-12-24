@@ -175,11 +175,14 @@ firewall.tcp = [ 47984 47989 47990 48010 ];
 | `theme` | the base16 scheme and wallpaper, set by the host and read by Stylix at *both* scopes; a user with none of their own inherits the host's |
 | `terminal` | how to run a command in a terminal window, so no aspect names one |
 
-Note the trap: an attribute emitted from a **user-scope** aspect only reaches the host if
-the host takes it - here with den's `user-attributes` battery on `den.schema.host.includes`.
-Without that it is discarded silently, with no error. `persist` and `persistHome` are den's
-own names for the two halves ("Every aspect declares what it persists" in den's attribute recipes), so only
-`persist` needs exposing: `persistHome` is read where it is emitted.
+Note the trap: `persist` and `firewall` are read at host scope, so only a **host-scope**
+aspect - a role, a host, or something they include - may emit them. Emitted from a
+user-scope aspect they stay in the user's pool and are discarded silently, with no error;
+den's `user-attributes` battery on `den.schema.host.includes` is the fix if a user aspect
+ever needs one, and nothing here does today. `persist` and `persistHome` are den's own
+names for the two halves ("Every aspect declares what it persists" in den's attribute
+recipes): `persistHome` is read in the user scope it is emitted in, so any aspect can use
+it.
 
 ### Users: where a person's things go
 
