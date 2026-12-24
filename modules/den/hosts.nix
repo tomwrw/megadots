@@ -31,15 +31,11 @@
     );
   };
 
-  # The sops recipients that are not a host's own. A host's is its
-  # settings.sops.recipient below; flake/sops-config.nix renders .sops.yaml from
-  # both, so which files exist and who may read each comes from the roster.
+  # The sops recipients that belong to neither a host nor a user. A host's is
+  # its settings.sops.recipient below and a user's is den.users.<name>.ageRecipient;
+  # flake/sops-config.nix renders .sops.yaml from all three, so which files exist
+  # and who may read each comes from den.
   options.fleet.sops = {
-    users = lib.mkOption {
-      type = lib.types.attrsOf lib.types.str;
-      default = { };
-      description = "Each user's age recipient, keyed by user name. Their own file and every host file they are on are encrypted to it.";
-    };
     recovery = lib.mkOption {
       type = lib.types.listOf (
         lib.types.submodule {
@@ -75,7 +71,6 @@
 
     # Public age recipients - the private halves live on the USB.
     fleet.sops = {
-      users.tomwrw = "age1l9qj6yujk9ezcepenlwx5knpyrrefw9d0304u73k7gunztmu9uvqcyv2tj";
       # Token2 FIDO2 recovery recipients (age-plugin-fido2-hmac); decryption
       # needs the physical token + PIN + the identity stub from the USB stick.
       recovery = [

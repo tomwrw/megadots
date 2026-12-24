@@ -9,9 +9,10 @@ let
   # and who may read each is a fact den already holds - one secrets file per
   # host and per user, a host's readable by the host and the users on it - so
   # the only inputs are the recipients themselves: each host's in its
-  # settings.sops.recipient, users' and the recovery tokens' in fleet.sops
-  # (den/hosts.nix). A new host gets its rule by existing; there is no block
-  # to forget, which used to mean its secrets were encrypted to nobody.
+  # settings.sops.recipient, each user's in den.users.<name>.ageRecipient, and
+  # the recovery tokens' in fleet.sops (den/hosts.nix). A new host or user gets
+  # its rule by existing; there is no block to forget, which used to mean its
+  # secrets were encrypted to nobody.
   inherit (config.fleet) sops;
 
   hosts = lib.concatMap (
@@ -25,11 +26,14 @@ let
 
   users = lib.unique (lib.concatMap (h: h.users) hosts);
 
+  # Read from the registry itself, so a user who is only listed on a host and
+  # never declared in den.users is named here rather than failing somewhere less
+  # helpful.
   recipientOf =
     user:
-    sops.users.${user} or (throw ''
+    config.den.users.${user}.ageRecipient or (throw ''
       flake/sops-config.nix: user '${user}' is on a host but has no age recipient.
-      Add fleet.sops.users.${user} in den/hosts.nix.
+      Set den.users.${user}.ageRecipient in modules/users/${user}/default.nix.
     '');
 
   recovery = map (r: r.name) sops.recovery;

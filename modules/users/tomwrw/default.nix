@@ -3,18 +3,25 @@
   lib,
   ...
 }:
-let
-  email = "tomwrw@proton.me";
-  # One place for my SSH keys, used below both as login credentials
-  # (authorizedKeys) and as commit signing identities (allowed_signers). I
-  # used to keep those two lists in sync by hand.
-  sshKeys = {
-    plain = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFCIJ1LhkFDBZaZU/bf8Y3XyCXb3RnVxg4gRs6i+XbSe tomwrw";
-    sk-primary = "sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAIPiQIe8ejl2D9ZLBZCHYyt7Iyh9jFHZ5iMYydq57DnDSAAAACnNzaDp0b213cnc= tomwrw-primary";
-    sk-backup = "sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAIG+ODAzUIgoEOgf1+ijqOPCljmYoXn9HETmJ1kP5cuAFAAAACnNzaDp0b213cnc= tomwrw-backup";
-  };
-in
 {
+  # Facts about me, the same on every host I log into (den/schema.nix declares
+  # them). Each host that lists me in den/hosts.nix receives them; the host,
+  # not this file, decides whether I'm on it.
+  den.users.tomwrw = {
+    email = "tomwrw@proton.me";
+    # The account's uid, pinned for deploy - see den/schema.nix.
+    uid = 1000;
+    # Public half; the private one lives on the USB.
+    ageRecipient = "age1l9qj6yujk9ezcepenlwx5knpyrrefw9d0304u73k7gunztmu9uvqcyv2tj";
+    # Login credentials (authorizedKeys) and commit signing identities
+    # (allowed_signers) both, so the two lists can't drift apart.
+    sshKeys = {
+      plain = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFCIJ1LhkFDBZaZU/bf8Y3XyCXb3RnVxg4gRs6i+XbSe tomwrw";
+      sk-primary = "sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAIPiQIe8ejl2D9ZLBZCHYyt7Iyh9jFHZ5iMYydq57DnDSAAAACnNzaDp0b213cnc= tomwrw-primary";
+      sk-backup = "sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAIG+ODAzUIgoEOgf1+ijqOPCljmYoXn9HETmJ1kP5cuAFAAAACnNzaDp0b213cnc= tomwrw-backup";
+    };
+  };
+
   den.aspects.tomwrw = {
 
     # Everything here follows me onto every host. Anything host-specific comes
@@ -87,15 +94,12 @@ in
     # is the parent NixOS config, since this module's own 'config' belongs to
     # the user class.
     user =
-      { osConfig, ... }:
+      { osConfig, user, ... }:
       {
-        # Pinned rather than auto-allocated: the deploy task chowns the seeded key
-        # tree to this uid, read from here, against an installer that has no
-        # account for me - one allocated at activation would not exist yet.
-        uid = 1000;
+        inherit (user) uid;
 
         hashedPasswordFile = osConfig.sops.secrets."users/tomwrw/password".path;
-        openssh.authorizedKeys.keys = lib.attrValues sshKeys;
+        openssh.authorizedKeys.keys = lib.attrValues user.sshKeys;
 
         extraGroups = [
           "disk"
@@ -128,7 +132,7 @@ in
     ];
 
     homeManager =
-      { config, ... }:
+      { config, user, ... }:
       {
         systemd.user.startServices = "sd-switch";
         programs.home-manager.enable = true;
@@ -153,8 +157,8 @@ in
         # one-off.
         programs.nh.osFlake = "${config.home.homeDirectory}/Syncthing/02 Area/Development/megadots";
 
-        programs.git.settings.user.name = "tomwrw";
-        programs.git.settings.user.email = email;
+        programs.git.settings.user.name = user.fullName;
+        programs.git.settings.user.email = user.email;
 
         # A path, not a "key::" literal. git only passes -U to ssh-keygen for a
         # literal, which means "this identity lives in an agent" - and nothing
@@ -164,8 +168,8 @@ in
         # passphrase prompt when it is not.
         programs.git.settings.user.signingkey = "${config.home.homeDirectory}/.ssh/id_ed25519";
 
-        xdg.configFile."git/allowed_signers".text = lib.concatMapStrings (k: "${email} ${k}\n") (
-          lib.attrValues sshKeys
+        xdg.configFile."git/allowed_signers".text = lib.concatMapStrings (k: "${user.email} ${k}\n") (
+          lib.attrValues user.sshKeys
         );
       };
 

@@ -38,6 +38,50 @@
     };
   };
 
+  # Facts about a person, true on every host they log into. Set once per user
+  # in den.users.<name> (users/<name>/default.nix) and read by the shared
+  # aspects as user.<fact>, so no aspect hardcodes anyone's identity and a
+  # second user is a second registry entry rather than a copy of the first
+  # user's file. An aspect's own per-user knobs are its settings instead
+  # (den/settings.nix).
+  den.schema.user.imports = [
+    (
+      { config, ... }:
+      {
+        options = {
+          email = lib.mkOption {
+            type = lib.types.str;
+            description = "The user's email address: git identity and commit signing.";
+          };
+          fullName = lib.mkOption {
+            type = lib.types.str;
+            default = config.userName;
+            defaultText = lib.literalExpression "userName";
+            description = "The name the user signs commits with.";
+          };
+          sshKeys = lib.mkOption {
+            type = lib.types.attrsOf lib.types.str;
+            default = { };
+            description = "The user's public SSH keys, by name: login credentials and commit signing identities.";
+          };
+          ageRecipient = lib.mkOption {
+            type = lib.types.str;
+            description = "The user's public age recipient. Their own secrets file and every host file they are on are encrypted to it.";
+            example = "age1...";
+          };
+          # Pinned rather than auto-allocated for anyone deploy seeds a home
+          # for: flake/tasks.nix chowns the seeded tree to this uid against an
+          # installer that has no account for them yet.
+          uid = lib.mkOption {
+            type = lib.types.nullOr lib.types.int;
+            default = null;
+            description = "A fixed uid for the account, or null to let NixOS allocate one.";
+          };
+        };
+      }
+    )
+  ];
+
   # The load-bearing line in this file, and the one with no error to guide you
   # if it goes wrong. Every user gets both classes:
   #
@@ -45,7 +89,7 @@
   #   battery. Narrow this list and every user's Home Manager config stops
   #   being built, silently - no eval error, just a system with none of it.
   # - "user" is the NixOS-side class. It's what makes the `user` block in
-  #   users/tomwrw/tomwrw.nix apply, which is where the account itself and its
+  #   users/<name>/default.nix apply, which is where the account itself and its
   #   hashedPasswordFile come from.
   #
   # mkDefault so an individual user can still narrow it - a service account
