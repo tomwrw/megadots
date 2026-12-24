@@ -64,16 +64,6 @@ in
     type = paths;
   };
 
-  # Exposed so a user-scope aspect's system paths reach the host consumer.
-  # Without this they are collected in the user scope and silently discarded.
-  # persistHome needs no policy: it is read in the user scope it is emitted in.
-  den.policies.persist =
-    _:
-    let
-      inherit (den.lib.policy) pipe;
-    in
-    [ (pipe.from "persist" [ pipe.expose ]) ];
-
   # LAN-scoped firewall ports, aggregated by system/networking.nix and accepted
   # only on the host's LAN interface, from its LAN subnets
   # (settings.networking).
@@ -98,13 +88,6 @@ in
       };
     };
   };
-
-  den.policies.firewall =
-    _:
-    let
-      inherit (den.lib.policy) pipe;
-    in
-    [ (pipe.from "firewall" [ pipe.expose ]) ];
 
   # The look, stated once by a user and read at both scopes: desktop.stylix
   # themes the Home Manager session and the host underneath it, and a NixOS
@@ -220,16 +203,23 @@ in
       ))
     ];
 
-  # A host that forgot to announce itself would drop out of every other
-  # machine's device list and quietly stop syncing, so the schema does it rather
-  # than each host naming it.
-  den.schema.host.includes = [ den.aspects.fleet.syncthing-peer ];
+  den.schema.host.includes = [
+    # A host that forgot to announce itself would drop out of every other
+    # machine's device list and quietly stop syncing, so the schema does it
+    # rather than each host naming it.
+    den.aspects.fleet.syncthing-peer
 
-  # Attributes a user-scope aspect emits but a host-scope aspect consumes.
-  # Without these the data is collected in the user scope and dropped with no
-  # error.
-  den.schema.user.includes = [
-    den.policies.persist
-    den.policies.firewall
+    # The attributes a user-scope aspect emits but a host-scope aspect reads:
+    # system paths for impermanence and LAN ports for networking. Without this
+    # they stay in the user scope and are dropped with no error. The host takes
+    # them, rather than each user exposing them, because what reaches a machine
+    # is the machine's call. persistHome is not listed: it is read in the user
+    # scope it is emitted in.
+    (den.batteries.user-attributes {
+      attributes = [
+        "persist"
+        "firewall"
+      ];
+    })
   ];
 }

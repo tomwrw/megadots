@@ -94,7 +94,7 @@ in
           # varies by role, since only a gaming host runs Sunshine.
           (fact (c.services.openssh.enable == lib.elem 22 tcp) "sshd and port 22 disagree")
           (fact (c.services.sunshine.enable == lib.elem 47989 tcp) "Sunshine and port 47989 disagree")
-          # Syncthing's ports come from user scope, so this is the expose policy.
+          # Syncthing's ports come from user scope, so this is user-attributes.
           (fact (lib.all (
             hm: hm.services.syncthing.enable -> lib.elem 22000 tcp && lib.elem 21027 udp
           ) homes) "a user runs Syncthing but its ports did not reach the host")

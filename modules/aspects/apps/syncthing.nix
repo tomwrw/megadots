@@ -43,7 +43,7 @@
 
     # 22000 is sync traffic, 21027 local discovery. LAN only, since relays and
     # global announce are off below. This aspect comes in at user scope, so the
-    # ports reach system/networking.nix only through den.policies.firewall.
+    # ports reach system/networking.nix only because the host takes them (den/attributes.nix).
     firewall = {
       tcp = [ 22000 ];
       udp = [

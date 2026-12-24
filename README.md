@@ -172,10 +172,10 @@ firewall.tcp = [ 47984 47989 47990 48010 ];
 | `syncthing-peer` | one device in the mesh, produced per host and consumed per user |
 | `terminal` | how to run a command in a terminal window, so no aspect names one |
 
-Note the trap: an attribute emitted from a **user-scope** aspect only reaches the host if an
-expose policy is registered for it in `den.schema.user.includes` - without one it is
-discarded silently, with no error. `syncthing` is included at user scope, so its firewall
-ports depend on exactly that. `persist` and `persistHome` are den's own names for the
+Note the trap: an attribute emitted from a **user-scope** aspect only reaches the host if
+the host takes it - here with den's `user-attributes` battery on `den.schema.host.includes`.
+Without that it is discarded silently, with no error. `syncthing` is included at user
+scope, so its firewall ports depend on exactly that. `persist` and `persistHome` are den's own names for the
 two halves ("Every aspect declares what it persists" in den's attribute recipes), so only
 `persist` needs exposing: `persistHome` is read where it is emitted.
 
@@ -200,7 +200,7 @@ silent, because nothing errors when they happen. It reads every host and fails o
 
 - a port open anywhere but the LAN interface, or a rule there without the subnet match;
 - a feature and its port disagreeing - sshd and 22, Sunshine and 47989, a user's
-  Syncthing and 22000 reaching the host through the expose policy;
+  Syncthing and 22000 reaching the host through `user-attributes`;
 - a home-relative path in `environment.persistence`, or a user missing what the user-scope
   and host-to-user `persistHome` routes should have put in their home;
 - a user's Syncthing devices not being every announcing host plus `fleet.externalPeers`.
