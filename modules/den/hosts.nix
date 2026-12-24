@@ -6,7 +6,7 @@
   # hand in its own GUI.
   #
   # Declared here rather than in the syncthing aspect because this is roster
-  # data - which machines I own and how they find each other. quirks.nix
+  # data - which machines I own and how they find each other. attributes.nix
   # appends what's here onto the peer pipe.
   options.fleet.externalPeers = lib.mkOption {
     default = { };

@@ -108,7 +108,7 @@ in
       };
 
     # The taste. aspects/desktop/stylix.nix owns the wiring; this is the only
-    # place that says which scheme and which picture. A quirk rather than an
+    # place that says which scheme and which picture. An attribute rather than an
     # option because Stylix themes the host as well as the session, and a NixOS
     # module cannot read a Home Manager option.
     theme = {

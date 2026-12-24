@@ -25,7 +25,7 @@
         # module already turns both on.
 
         # Defaults to true upstream, and its own default would reopen 5353 on
-        # every interface alongside the LAN-scoped rule the firewall quirk makes.
+        # every interface alongside the LAN-scoped rule the firewall attribute makes.
         services.avahi.openFirewall = false;
 
         services = {
@@ -170,7 +170,7 @@
       };
 
     # A sibling of the homeManager block above, not a key inside it: this aspect
-    # is host scope, and the persist quirk is read in a user scope, so the data
+    # is host scope, and the persist attribute is read in a user scope, so the data
     # takes the provides.to-users route.
     provides.to-users.persist.home.directories = [
       # The dconf database - window positions, per-app preferences, dash

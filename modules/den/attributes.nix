@@ -4,15 +4,37 @@
   lib,
   ...
 }:
+let
+  inherit (lib) mkOption types;
+
+  # What impermanence takes for one store: a path, or an attrset such as
+  # { directory = "/var/db/sudo/lectured"; mode = "0700"; }.
+  paths = types.submodule {
+    options = {
+      directories = mkOption {
+        type = types.listOf (types.either types.str types.attrs);
+        default = [ ];
+      };
+      files = mkOption {
+        type = types.listOf (types.either types.str types.attrs);
+        default = [ ];
+      };
+    };
+  };
+in
 {
-  # Every quirk this config has, and everything that routes one. A quirk is a
-  # named channel an aspect writes to without knowing who reads it; a policy
-  # decides where the data travels. One file, so there is never a second place
-  # to look.
+  # Every Den attribute this config has, and everything that routes one. An
+  # attribute is named data an aspect emits without knowing who reads it; a
+  # policy decides where the data travels. One file, so there is never a second
+  # place to look.
   #
-  # No 'unfree' quirk: den.batteries.unfree does the same job and more, emitting
-  # into the class being resolved *and* into the host's OS class, so an unfree
-  # package declared by a user aspect is allowed on the host too.
+  # Each declares the type of one entry, so den checks every value as it is
+  # emitted and fills in the defaults. A wrong value fails at the aspect that
+  # wrote it, and the readers below never need an `or` for a missing key.
+  #
+  # No 'unfree' attribute: den.batteries.unfree does the same job and more,
+  # emitting into the class being resolved *and* into the host's OS class, so an
+  # unfree package declared by a user aspect is allowed on the host too.
 
   # State that has to survive the rollback, in two keys because the two halves
   # land in different option trees in different classes:
@@ -36,8 +58,20 @@
   # pools the system entries with every Home Manager user's and asserts that no
   # directory or file appears in it more than once, so two aspects persisting the
   # same path have to be reconciled rather than racing.
-  den.quirks.persist = {
+  den.attributes.persist = {
     description = "Paths that survive the rollback: { system = { directories, files }; home = { directories, files }; }";
+    type = types.submodule {
+      options = {
+        system = mkOption {
+          type = paths;
+          default = { };
+        };
+        home = mkOption {
+          type = paths;
+          default = { };
+        };
+      };
+    };
   };
 
   # Exposed so a user-scope aspect's system paths reach the host consumer.
@@ -51,17 +85,29 @@
     in
     [ (pipe.from "persist" [ pipe.expose ]) ];
 
-  # LAN-scoped firewall ports: { tcp = [ ... ]; udp = [ ... ]; }, aggregated by
-  # system/networking.nix and accepted only on the host's LAN interface, from
-  # its LAN subnets (settings.networking).
+  # LAN-scoped firewall ports, aggregated by system/networking.nix and accepted
+  # only on the host's LAN interface, from its LAN subnets
+  # (settings.networking).
   #
   # No per-entry interface and no global escape hatch, because LAN-only is the
   # whole point. An aspect should never set networking.firewall.* itself, or a
   # module's own openFirewall option, which opens the port everywhere. The one
   # exception is system/libvirt.nix, and only for DHCP and DNS on the VM bridge
   # it creates: that traffic comes from guests, not from the LAN.
-  den.quirks.firewall = {
+  den.attributes.firewall = {
     description = "LAN-scoped firewall ports an aspect needs: { tcp = [ ... ]; udp = [ ... ]; }";
+    type = types.submodule {
+      options = {
+        tcp = mkOption {
+          type = types.listOf types.port;
+          default = [ ];
+        };
+        udp = mkOption {
+          type = types.listOf types.port;
+          default = [ ];
+        };
+      };
+    };
   };
 
   den.policies.firewall =
@@ -74,8 +120,24 @@
   # The look, stated once by a user and read at both scopes: desktop.stylix
   # themes the Home Manager session and the host underneath it, and a NixOS
   # module cannot read a Home Manager option.
-  den.quirks.theme = {
+  den.attributes.theme = {
     description = ''The look: { scheme = "rose-pine-moon"; wallpaper = ./snake.png; }, optionally polarity'';
+    type = types.submodule {
+      options = {
+        scheme = mkOption {
+          type = types.str;
+          description = "A base16-schemes theme name.";
+        };
+        wallpaper = mkOption { type = types.path; };
+        polarity = mkOption {
+          type = types.enum [
+            "dark"
+            "light"
+          ];
+          default = "dark";
+        };
+      };
+    };
   };
 
   # The terminal to run a terminal program in, stated once by whichever terminal
@@ -89,20 +151,33 @@
   # Applied by the consumer inside a class block, where pkgs exists - the same
   # trick desktop/stylix.nix uses for its font set.
   #
-  # Nothing here says which terminal. Swapping ghostty for alacritty is writing
-  # this quirk from the new aspect and removing the old one from users/tomwrw;
-  # no consumer changes.
-  den.quirks.terminal = {
+  # Nothing here says which terminal. Swapping ghostty for alacritty is emitting
+  # this attribute from the new aspect and removing the old one from
+  # users/tomwrw; no consumer changes.
+  den.attributes.terminal = {
     description = ''How to run a command in a terminal window: { exec = pkgs: "\''${terminal} -e"; }'';
+    type = types.submodule {
+      options.exec = mkOption { type = types.functionTo types.str; };
+    };
   };
 
-  # One device in the mesh: { name = "endgame"; id = "O5ZE76L-..."; } and
-  # optionally addresses for a peer local discovery can't find. Produced once
-  # per host, consumed once per user, so it crosses both the fleet and the
-  # scope boundary. The syncthing aspect just reads the pool it is handed and
-  # knows nothing about which machines I own.
-  den.quirks.syncthing-peer = {
+  # One device in the mesh. Produced once per host, consumed once per user, so
+  # it crosses both the fleet and the scope boundary. The syncthing aspect just
+  # reads the pool it is handed and knows nothing about which machines I own.
+  den.attributes.syncthing-peer = {
     description = ''One device in the Syncthing mesh: { name = "endgame"; id = "O5ZE76L-..."; }'';
+    type = types.submodule {
+      options = {
+        name = mkOption { type = types.str; };
+        id = mkOption { type = types.str; };
+        # Empty means Syncthing's own "dynamic" default; apps/syncthing.nix
+        # leaves the key out of the device rather than writing an empty list.
+        addresses = mkOption {
+          type = types.listOf types.str;
+          default = [ ];
+        };
+      };
+    };
   };
 
   # Every host announces itself into the pool, from its settings.syncthing -
@@ -148,17 +223,10 @@
         [ (pipe.collectAll ({ host, ... }: true)) ]
         ++ lib.mapAttrsToList (
           name: peer:
-          pipe.append (
-            {
-              inherit name;
-            }
-            // {
-              inherit (peer) id;
-            }
-            # Only when set, so a peer without explicit addresses gets
-            # Syncthing's "dynamic" default rather than an empty list.
-            // lib.optionalAttrs (peer.addresses != [ ]) { inherit (peer) addresses; }
-          )
+          pipe.append {
+            inherit name;
+            inherit (peer) id addresses;
+          }
         ) config.fleet.externalPeers
       ))
     ];
@@ -168,8 +236,9 @@
   # than each host naming it.
   den.schema.host.includes = [ den.aspects.fleet.syncthing-peer ];
 
-  # Quirks a user-scope aspect emits but a host-scope aspect consumes. Without
-  # these the data is collected in the user scope and dropped with no error.
+  # Attributes a user-scope aspect emits but a host-scope aspect consumes.
+  # Without these the data is collected in the user scope and dropped with no
+  # error.
   den.schema.user.includes = [
     den.policies.persist
     den.policies.firewall

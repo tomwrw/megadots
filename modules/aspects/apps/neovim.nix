@@ -38,7 +38,7 @@ let
   guard = lib: terminal: [
     {
       assertion = lib.length terminal == 1;
-      message = "apps.neovim: the terminal quirk pool holds ${toString (lib.length terminal)} entries, not one. It is set by the terminal aspect, e.g. apps/ghostty.nix.";
+      message = "apps.neovim: the terminal attribute pool holds ${toString (lib.length terminal)} entries, not one. It is set by the terminal aspect, e.g. apps/ghostty.nix.";
     }
   ];
 in
@@ -53,7 +53,7 @@ in
   # its LSP, treesitter grammar and formatter together.
   #
   # Nothing here sets a colour. Stylix's nvf target writes the scheme from the
-  # theme quirk straight into vim.theme, and it is gated on
+  # theme attribute straight into vim.theme, and it is gated on
   # "options.programs ? nvf" - so importing the module below is what switches
   # theming on, and setting vim.theme here would fight it.
   den.aspects.neovim = {
@@ -190,11 +190,11 @@ in
         # the session handed the launcher, not the shell's.
         #
         # No terminal is named here. Which one to open, and how that one is told
-        # to run a command, both come from the terminal quirk - so moving to
+        # to run a command, both come from the terminal attribute - so moving to
         # alacritty is a change to the terminal aspect and nothing else.
         # mkIf and not a bare attrset: with no terminal aspect included the pool
         # is empty, chosen is null, and "chosen.exec" would throw before the
-        # assertion above ever got the chance to say which quirk is missing.
+        # assertion above ever got the chance to say which attribute is missing.
         # Same reason desktop/stylix.nix guards its half this way.
         xdg.desktopEntries.nvim = lib.mkIf (chosen != null) {
           name = "Neovim";

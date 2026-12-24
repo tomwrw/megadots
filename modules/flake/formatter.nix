@@ -23,7 +23,7 @@
         # names the entity kinds the stage is allowed to match. deadnix sees an
         # unused pattern name and rewrites it to (_: true), which matches
         # nothing, and nothing errors - the Syncthing mesh just silently loses
-        # every peer. Same shape as den's config-dependent quirk thunks, where
+        # every peer. Same shape as den's config-dependent attribute thunks, where
         # the argument list is what den inspects to decide when to resolve.
         #
         # Everything else deadnix finds is still worth finding, so this turns

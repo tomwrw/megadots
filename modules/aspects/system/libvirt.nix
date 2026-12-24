@@ -16,7 +16,7 @@ _: {
     # separate chain with a drop policy, so it has to allow them too. Only these
     # three, and only on the bridge libvirt owns - not the trustedInterfaces
     # shortcut, which would hand guests every port on the host. Not through the
-    # firewall quirk either, which is for LAN ports.
+    # firewall attribute either, which is for LAN ports.
     networking.firewall.interfaces.virbr0 = {
       allowedUDPPorts = [
         53

@@ -4,7 +4,7 @@
   # Knows no fleet of its own.
   den.aspects.syncthing = {
     # Per host, set in the roster. Read here and by the producer half of the
-    # mesh in den/quirks.nix, which is the one place outside this aspect that
+    # mesh in den/attributes.nix, which is the one place outside this aspect that
     # needs them: every host announces itself, whether or not a user on it runs
     # Syncthing.
     settings = {
@@ -28,7 +28,7 @@
       };
     };
 
-    # The policy binds the pool at this aspect.s scope. Without it the quirk
+    # The policy binds the pool at this aspect.s scope. Without it the attribute
     # argument below is an empty list and every machine ends up alone in its
     # own mesh - valid config that syncs nothing.
     #
@@ -84,8 +84,15 @@
         # other device.
         names = map (p: p.name) syncthing-peer;
         duplicates = lib.unique (lib.filter (n: lib.count (x: x == n) names > 1) names);
+        # addresses only when set, so a peer without any gets Syncthing's
+        # "dynamic" default rather than an empty list.
         allDevices = lib.listToAttrs (
-          map (p: lib.nameValuePair p.name (removeAttrs p [ "name" ])) syncthing-peer
+          map (
+            p:
+            lib.nameValuePair p.name (
+              { inherit (p) id; } // lib.optionalAttrs (p.addresses != [ ]) { inherit (p) addresses; }
+            )
+          ) syncthing-peer
         );
       in
       {

@@ -149,7 +149,7 @@ in
       # .config/sops/age/keys.txt - and it arrives there. Adding a key is a copy
       # on the USB and nothing in this repo.
       #
-      # This replaced a 'seed' quirk, a host-scope consumer aspect that derived
+      # This replaced a 'seed' attribute, a host-scope consumer aspect that derived
       # tmpfiles ownership and a chown unit, a machine-readable option, a recipe
       # to read it and four invariants to police it - all of which existed
       # because --extra-files copies as root. --chown does that job during the

@@ -69,7 +69,7 @@
           # it from ~/.config/punktfunk/mgmt-endpoint.
           settings.PUNKTFUNK_MGMT_BIND = "0.0.0.0:47991";
 
-          # openFirewall stays off - the firewall quirk below scopes the ports to
+          # openFirewall stays off - the firewall attribute below scopes the ports to
           # the LAN instead.
         };
 

@@ -99,7 +99,7 @@ in
             hm: hm.services.syncthing.enable -> lib.elem 22000 tcp && lib.elem 21027 udp
           ) homes) "a user runs Syncthing but its ports did not reach the host")
 
-          # persist (den/quirks.nix): each half lands in its own store.
+          # persist (den/attributes.nix): each half lands in its own store.
           (fact (
             lib.all (d: lib.hasPrefix "/" d.dirPath) persisted.directories
             && lib.all (f: lib.hasPrefix "/" f.filePath) persisted.files
@@ -111,7 +111,7 @@ in
             c.services.desktopManager.gnome.enable -> lib.all (hm: lib.elem ".config/dconf" (homeDirs hm)) homes
           ) "GNOME's dconf is not persisted for a user (host to user)")
 
-          # syncthing-peer (den/quirks.nix): the cross-host pipe.
+          # syncthing-peer (den/attributes.nix): the cross-host pipe.
           (fact (lib.all (
             hm:
             hm.services.syncthing.enable

@@ -33,7 +33,7 @@ I'm not a developer. I'm a tinkerer with a consultancy job in a technical field 
 - :floppy_disk: **Disko** for declarative disk partitioning.
 - :anger: **CachyOS kernel** for a gaming optimised kernel (opt-in per host).
 - :art: **Stylix** for consistent base16 theming at both scopes - the login screen, TTY
-  and plymouth as well as the user session - driven by a single `theme` quirk.
+  and plymouth as well as the user session - driven by a single `theme` Den attribute.
 - :rocket: **nixos-anywhere** for bare metal remote deployment.
 
 ## The hosts
@@ -72,8 +72,9 @@ almost everything in this repo:
   [gnome](modules/aspects/desktop/gnome.nix) hands its dconf settings down with
   `to-users`; a user aspect's `nixos` block stays with the user (den #694), so
   [ssh](modules/aspects/apps/ssh.nix) sends its one system setting up with `to-hosts`.
-- **quirk** + **policy** - a quirk is a named data channel an aspect writes to; a policy
-  routes it. All of both live in [den/quirks.nix](modules/den/quirks.nix).
+- **Den attribute** + **policy** - an attribute is named data an aspect emits, with a type
+  den checks every value against; a policy routes it. All of both live in
+  [den/attributes.nix](modules/den/attributes.nix).
 - **settings** - a value an aspect needs that differs per machine. The aspect declares it
   with a type and a default where one makes sense -
   [networking](modules/aspects/system/networking.nix) declares `lanInterface` and
@@ -93,8 +94,8 @@ The shortest path through the repo, in reading order:
 4. [aspects/roles/base.nix](modules/aspects/roles/base.nix) - a role is just an aspect
    that is all `includes`.
 5. [aspects/system/networking.nix](modules/aspects/system/networking.nix) - a real aspect, and
-   the single consumer of the firewall quirk.
-6. [den/quirks.nix](modules/den/quirks.nix) - every channel that crosses a scope.
+   the single consumer of the firewall attribute.
+6. [den/attributes.nix](modules/den/attributes.nix) - every channel that crosses a scope.
 
 ## Layout
 
@@ -113,7 +114,7 @@ modules/
 │   ├── desktop/          #   gnome, stylix, fonts, networkmanager
 │   ├── hardware/         #   opt-in support, and per-model profiles
 │   └── apps/             #   every user-facing app, one file each
-├── den/                  # defaults, the host roster, the schema, settings, the quirks
+├── den/                  # defaults, the host roster, the schema, settings, the Den attributes
 ├── flake/                # flake plumbing: inputs, treefmt, checks, devShell, tasks, .sops.yaml
 ├── hosts/                # one directory per host: its aspects, _hardware.nix and secrets.yaml
 │   ├── endgame/
@@ -144,10 +145,15 @@ directly, and the `_` prefix is what stops
 Roles are aspects too. `base`, `workstation`, `gaming` and `dev` are ordinary aspects that
 happen to be mostly `includes`, so there is one concept to learn rather than two.
 
-### Quirks: how anything crosses a scope
+### Den attributes: how anything crosses a scope
 
-An aspect says what it needs; something else decides how to apply it. All five channels,
-and every policy that routes one, live in [den/quirks.nix](modules/den/quirks.nix).
+An aspect says what it needs; something else decides how to apply it. All five attributes,
+and every policy that routes one, live in [den/attributes.nix](modules/den/attributes.nix).
+Each declares the type of one entry, so a wrong value fails at the aspect that emitted it:
+
+```text
+error: A definition for option `den.attributes.firewall."openssh at host=flatmate,system=x86_64-linux".tcp."[definition 1-entry 1]"' is not of type `16 bit unsigned integer; between 0 and 65535 (both inclusive)'.
+```
 
 ```nix
 # aspects/apps/sunshine.nix says only this...
@@ -157,7 +163,7 @@ firewall.tcp = [ 47984 47989 47990 48010 ];
 # declaration into nftables rules: on the host's LAN interface, from its LAN subnets.
 ```
 
-| Quirk | Carries |
+| Attribute | Carries |
 | --- | --- |
 | `persist` | `system` paths for `environment.persistence`, `home` paths for `home.persistence` |
 | `firewall` | LAN-only ports, accepted on the host's LAN interface from its LAN subnets |
@@ -165,11 +171,11 @@ firewall.tcp = [ 47984 47989 47990 48010 ];
 | `syncthing-peer` | one device in the mesh, produced per host and consumed per user |
 | `terminal` | how to run a command in a terminal window, so no aspect names one |
 
-Note the trap: a quirk emitted from a **user-scope** aspect only reaches the host if an
+Note the trap: an attribute emitted from a **user-scope** aspect only reaches the host if an
 expose policy is registered for it in `den.schema.user.includes` - without one it is
 discarded silently, with no error. `syncthing` is included at user scope, so its firewall
 ports depend on exactly that. Expose *copies* rather than moves, which is why one
-`persist` quirk can carry both halves: the `home` entries stay readable in the user scope
+`persist` attribute can carry both halves: the `home` entries stay readable in the user scope
 they are consumed in.
 
 The Syncthing mesh is the same machinery at fleet scale, and is built without the aspect
@@ -231,7 +237,7 @@ security trade-offs:
 Things that are deliberate rather than missed, so you can judge whether they suit you:
 
 - **Stylix's own Home Manager auto-import is switched off.** Stylix is applied at both
-  scopes, each half reading the same `theme` quirk. Leaving
+  scopes, each half reading the same `theme` attribute. Leaving
   `homeManagerIntegration.autoImport` at its default has Stylix push its Home Manager
   module into `home-manager.sharedModules` as well; the module system keys that
   differently from den's import, evaluates it twice, and dies on `stylix.base16` being

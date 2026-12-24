@@ -1,7 +1,7 @@
 { inputs, ... }:
 {
   # The persist store - the host's persistRoot, /persist unless set - and the
-  # only consumer of the persist quirk. Aspects name their own paths and nothing
+  # only consumer of the persist attribute. Aspects name their own paths and nothing
   # else: none of them import impermanence or know whether the machine rolls
   # back at all.
 
@@ -50,7 +50,7 @@
           "/var/lib/alsa"
           "/var/lib/upower"
         ]
-        ++ lib.concatMap (e: e.system.directories or [ ]) persist;
+        ++ lib.concatMap (e: e.system.directories) persist;
 
         files = [
           # Bind mounted, not symlinked. impermanence seeds an "uninitialized"
@@ -61,7 +61,7 @@
           # boot, so that unit must stay enabled or the ID is random every boot.
           "/etc/machine-id"
         ]
-        ++ lib.concatMap (e: e.system.files or [ ]) persist;
+        ++ lib.concatMap (e: e.system.files) persist;
       };
     };
 
@@ -82,8 +82,8 @@
     {
       home.persistence.${host.persistRoot} = {
         hideMounts = true;
-        directories = lib.concatMap (e: e.home.directories or [ ]) persist;
-        files = lib.concatMap (e: e.home.files or [ ]) persist;
+        directories = lib.concatMap (e: e.home.directories) persist;
+        files = lib.concatMap (e: e.home.files) persist;
       };
     };
 }

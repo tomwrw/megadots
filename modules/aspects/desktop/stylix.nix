@@ -57,14 +57,14 @@ let
   };
 
   # Both halves read the same pool. One entry is the only sane state: empty
-  # means nothing emitted the quirk, more than one means two aspects are
+  # means nothing emitted the attribute, more than one means two aspects are
   # claiming the look and the winner would be whichever den collected first.
   pick = lib: theme: if theme == [ ] then null else lib.head theme;
 
   guard = lib: theme: [
     {
       assertion = lib.length theme == 1;
-      message = "desktop.stylix: the theme quirk pool holds ${toString (lib.length theme)} entries, not one. It is set in modules/users/<user>.";
+      message = "desktop.stylix: the theme attribute pool holds ${toString (lib.length theme)} entries, not one. It is set in modules/users/<user>.";
     }
   ];
 in
@@ -81,7 +81,7 @@ in
 
   # Theming at both scopes: the Home Manager session, and the host underneath it
   # so GDM, the TTY palette and plymouth match. Which scheme and which wallpaper
-  # come from the theme quirk, set in the user aspect - this file owns the
+  # come from the theme attribute, set in the user aspect - this file owns the
   # wiring and none of the taste.
   den.aspects.stylix.homeManager =
     {
@@ -108,7 +108,7 @@ in
             overlays.enable = false;
             base16Scheme = "${pkgs.base16-schemes}/share/themes/${chosen.scheme}.yaml";
             image = chosen.wallpaper;
-            polarity = chosen.polarity or "dark";
+            inherit (chosen) polarity;
             fonts = fonts pkgs;
             cursor = cursor pkgs;
             targets = {
@@ -127,7 +127,7 @@ in
     };
 
   # Delivered to the host from user scope through provides.to-hosts, the same
-  # route apps/ssh.nix takes, so the quirk resolves in the scope its producer
+  # route apps/ssh.nix takes, so the attribute resolves in the scope its producer
   # sits in. Since den #694 a bare nixos block here would stay with the user.
   # The guard is repeated on this half so a pool that fails to arrive here is an
   # error rather than an unthemed host.
@@ -137,7 +137,7 @@ in
   # block above imports the same module through den; the module system keys the
   # two differently, evaluates both, and eval dies on 'stylix.base16' being
   # read-only and set twice. Turning it off also drops followSystem, which is no
-  # loss: both halves read one quirk and set the same values.
+  # loss: both halves read one attribute and set the same values.
   den.aspects.stylix.provides.to-hosts.nixos =
     {
       lib,
@@ -161,7 +161,7 @@ in
             homeManagerIntegration.autoImport = false;
             base16Scheme = "${pkgs.base16-schemes}/share/themes/${chosen.scheme}.yaml";
             image = chosen.wallpaper;
-            polarity = chosen.polarity or "dark";
+            inherit (chosen) polarity;
             fonts = fonts pkgs;
             cursor = cursor pkgs;
             # Off for the same reason as the session half, and it has to be said

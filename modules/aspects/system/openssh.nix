@@ -1,5 +1,5 @@
 _: {
-  # An sshd accepting keys only, firewalled to the LAN by the firewall quirk rather than openFirewall.
+  # An sshd accepting keys only, firewalled to the LAN by the firewall attribute rather than openFirewall.
   den.aspects.openssh = {
     nixos =
       { host, ... }:

@@ -1,6 +1,6 @@
 { lib, ... }:
 {
-  # Hostname, DNS and the firewall, and the only place the firewall quirk becomes
+  # Hostname, DNS and the firewall, and the only place the firewall attribute becomes
   # rules. Which interface is the LAN, and which source subnets count as the
   # LAN, are the host's, set in the roster as settings.networking.
   #
@@ -30,8 +30,8 @@
 
         # lib.unique because an aspect included at both host and user scope
         # contributes its ports twice once pipe.expose has run.
-        tcp = lib.unique (lib.concatMap (f: f.tcp or [ ]) firewall);
-        udp = lib.unique (lib.concatMap (f: f.udp or [ ]) firewall);
+        tcp = lib.unique (lib.concatMap (f: f.tcp) firewall);
+        udp = lib.unique (lib.concatMap (f: f.udp) firewall);
 
         v6 = lib.filter (lib.hasInfix ":") cfg.lanSubnets;
         v4 = lib.filter (s: !(lib.hasInfix ":" s)) cfg.lanSubnets;
@@ -57,7 +57,7 @@
           search = [ "home.arpa" ];
 
           # The only place that opens a LAN port. Aspects say what they need
-          # through the 'firewall' quirk and this accepts it on the host's LAN
+          # through the 'firewall' attribute and this accepts it on the host's LAN
           # interface *from the LAN's subnets*, so no aspect needs to know
           # either and nothing can open a port globally by accident. A foreign
           # network that happens to reuse the same subnet still matches; that is
