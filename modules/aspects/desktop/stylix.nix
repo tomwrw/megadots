@@ -129,6 +129,11 @@ in
               # path, and where the notes live is set with the rest of the
               # personal choices in the user's own aspect.
               qt.enable = false;
+              # Nothing here runs river. autoEnable turns the target on anyway,
+              # and it writes wayland.windowManager.river.settings - an option
+              # Home Manager has renamed, so every eval warned about a window
+              # manager no host uses.
+              river.enable = false;
             };
           };
         })
