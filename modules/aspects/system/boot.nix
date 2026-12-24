@@ -16,7 +16,7 @@
       # full five. The menu is still there: hold a key while the firmware
       # hands over. Not 0 - that hides the menu entirely and a rollback
       # becomes a fumble for the right key at the right instant.
-      timeout = 1;
+      timeout = 10;
 
       # The ESP is 1G and every generation is a whole UKI, so without a limit it
       # fills up and a rebuild dies half way through installing signed images. 8
