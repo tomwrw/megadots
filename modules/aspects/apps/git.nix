@@ -1,7 +1,11 @@
-_: {
-  # git, configured for SSH commit signing against a caller-supplied key set.
+{ lib, ... }:
+{
+  # git, signing every commit with SSH. Who it signs as - name, email, and the
+  # keys that count as that person - comes from the user's den.users facts
+  # (den/schema.nix), so this one aspect serves every user who includes it and
+  # no user file repeats the wiring.
   den.aspects.git.homeManager =
-    { config, ... }:
+    { config, user, ... }:
     {
       # Shell aliases for git, next to git's own aliases below. home.shellAliases
       # and not programs.zsh.shellAliases - see the note in apps/shell.nix.
@@ -58,11 +62,27 @@ _: {
           pull.rebase = false;
           commit.gpgsign = true;
           gpg.format = "ssh";
-          # No user.signingkey here. That's an identity, so it lives in
-          # users/tomwrw next to the key it comes from. This aspect only sets
-          # the signing policy.
           gpg.ssh.allowedSignersFile = "${config.xdg.configHome}/git/allowed_signers";
+
+          user.name = user.fullName;
+          user.email = user.email;
+
+          # A path, not a "key::" literal. git only passes -U to ssh-keygen for
+          # a literal, which means "this identity lives in an agent" - and
+          # nothing here ever puts it in one, so every first commit of a login
+          # failed with "Couldn't find key in agent". A path falls back to
+          # reading the file, so it always completes: silently once the key is
+          # loaded, after one passphrase prompt when it is not.
+          user.signingkey = "${config.home.homeDirectory}/.ssh/id_ed25519";
         };
       };
+
+      # Every one of the user's keys counts as them, so a commit signed with a
+      # security key verifies the same as one signed with the plain key - and
+      # the login keys in system/account.nix are the same list, so the two
+      # can't drift apart.
+      xdg.configFile."git/allowed_signers".text = lib.concatMapStrings (k: "${user.email} ${k}\n") (
+        lib.attrValues user.sshKeys
+      );
     };
 }

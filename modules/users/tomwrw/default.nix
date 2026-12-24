@@ -1,8 +1,4 @@
-{
-  den,
-  lib,
-  ...
-}:
+{ den, ... }:
 {
   # Facts about me, the same on every host I log into (den/schema.nix declares
   # them). Each host that lists me in den/hosts.nix receives them; the host,
@@ -76,40 +72,20 @@
       den.aspects.proton-suite
     ];
 
-    # neededForUsers so the hash is on disk before users are created, which is
-    # what makes a declarative account with no mutable password work at all.
+    # The account itself - uid, password, authorized keys - is built from the
+    # facts above by system/account.nix; only the groups are my choice.
     #
     # No avatar here. accountsservice writes both the image and its Icon= key
     # under /var/lib/AccountsService, which desktop/gnome.nix persists, so a
     # picture set in Settings survives the rollback on its own.
-    #
-    # provides.to-hosts, not a bare nixos block: since den #694 a user aspect's
-    # own nixos block stays with the user, and only a channel that names the
-    # host as its target reaches the machine.
-    provides.to-hosts.nixos = _: {
-      sops.secrets."users/tomwrw/password".neededForUsers = true;
-    };
-
-    # den's 'user' class puts these straight onto users.users.tomwrw. osConfig
-    # is the parent NixOS config, since this module's own 'config' belongs to
-    # the user class.
-    user =
-      { osConfig, user, ... }:
-      {
-        inherit (user) uid;
-
-        hashedPasswordFile = osConfig.sops.secrets."users/tomwrw/password".path;
-        openssh.authorizedKeys.keys = lib.attrValues user.sshKeys;
-
-        extraGroups = [
-          "disk"
-          "kvm"
-          "video"
-          "render"
-          "audio"
-          "input"
-        ];
-      };
+    user.extraGroups = [
+      "disk"
+      "kvm"
+      "video"
+      "render"
+      "audio"
+      "input"
+    ];
 
     # The taste. aspects/desktop/stylix.nix owns the wiring; this is the only
     # place that says which scheme and which picture. An attribute rather than an
@@ -132,7 +108,7 @@
     ];
 
     homeManager =
-      { config, user, ... }:
+      { config, ... }:
       {
         systemd.user.startServices = "sd-switch";
         programs.home-manager.enable = true;
@@ -156,21 +132,6 @@
         # standing in another checkout. "nh os switch ." overrides it for the
         # one-off.
         programs.nh.osFlake = "${config.home.homeDirectory}/Syncthing/02 Area/Development/megadots";
-
-        programs.git.settings.user.name = user.fullName;
-        programs.git.settings.user.email = user.email;
-
-        # A path, not a "key::" literal. git only passes -U to ssh-keygen for a
-        # literal, which means "this identity lives in an agent" - and nothing
-        # here ever puts it in one, so every first commit of a login failed with
-        # "Couldn.t find key in agent". A path falls back to reading the file, so
-        # it always completes: silently once the key is loaded, after one
-        # passphrase prompt when it is not.
-        programs.git.settings.user.signingkey = "${config.home.homeDirectory}/.ssh/id_ed25519";
-
-        xdg.configFile."git/allowed_signers".text = lib.concatMapStrings (k: "${user.email} ${k}\n") (
-          lib.attrValues user.sshKeys
-        );
       };
 
     # No host-specific extras here - they come from the roles a host takes,
