@@ -51,10 +51,10 @@
         environment.systemPackages = [ pkgs.game-devices-udev-rules ];
       };
 
-    # Included at host scope by roles/gaming.nix, but persist.home is read in a
+    # Included at host scope by roles/gaming.nix, but persistHome is read in a
     # user scope - so this takes the provides.to-users route or it lands in the
     # host pool where nothing reads it.
-    provides.to-users.persist.home.directories = [
+    provides.to-users.persistHome.directories = [
       ".steam"
       ".local/share/Steam"
     ];

@@ -34,6 +34,6 @@ _: {
     # each user rescans on first use once the cache is gone, and with this
     # many families that is the pause on the first terminal and the first
     # Firefox window of every boot. Host scope, so provides.to-users.
-    provides.to-users.persist.home.directories = [ ".cache/fontconfig" ];
+    provides.to-users.persistHome.directories = [ ".cache/fontconfig" ];
   };
 }

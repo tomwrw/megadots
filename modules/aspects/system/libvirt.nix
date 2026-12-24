@@ -63,7 +63,7 @@ _: {
     };
   };
 
-  den.aspects.libvirt.persist.system.directories = [
+  den.aspects.libvirt.persist.directories = [
     "/var/cache/libvirt"
     "/var/lib/libvirt"
     # The local CA that issues vTPM endorsement certificates. Per-VM swtpm

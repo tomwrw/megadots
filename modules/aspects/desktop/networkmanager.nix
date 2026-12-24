@@ -13,7 +13,7 @@ _: {
     # NetworkManager's state, kept by the aspect that turns it on. Its
     # secret_key derives the per-SSID MAC and the DHCP DUID, so losing it means
     # a new identity every boot, fresh leases and broken reservations.
-    persist.system.directories = [
+    persist.directories = [
       "/etc/NetworkManager/system-connections"
       "/var/lib/NetworkManager"
     ];

@@ -15,7 +15,7 @@
   # ~/.mozilla/firefox loses the real profile and leaves an empty legacy
   # directory that Firefox prefers, so it opens an unmanaged profile with no
   # theme and no add-ons. Did exactly that to myself once.
-  den.aspects.firefox.persist.home.directories = [
+  den.aspects.firefox.persistHome.directories = [
     # The profile: cookies, history, container assignments and whatever the
     # extensions store. Home Manager rewrites its own half on activation, so
     # this is really for what Firefox writes at runtime, but they share a

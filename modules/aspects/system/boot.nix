@@ -64,7 +64,7 @@
           environment.systemPackages = [ pkgs.sbctl ];
         };
 
-      persist.system.directories = [ "/var/lib/sbctl" ];
+      persist.directories = [ "/var/lib/sbctl" ];
     };
   };
 }

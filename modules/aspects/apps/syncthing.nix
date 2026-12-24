@@ -58,10 +58,10 @@
     #
     # A function of the host, because which folder is a setting: den calls it
     # at this producing scope and the collector receives a plain record.
-    persist =
+    persistHome =
       { host, ... }:
       {
-        home.directories = [
+        directories = [
           host.settings.syncthing.folder
           ".local/state/syncthing"
         ];

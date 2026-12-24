@@ -50,7 +50,7 @@
           "/var/lib/alsa"
           "/var/lib/upower"
         ]
-        ++ lib.concatMap (e: e.system.directories) persist;
+        ++ lib.concatMap (e: e.directories) persist;
 
         files = [
           # Bind mounted, not symlinked. impermanence seeds an "uninitialized"
@@ -61,7 +61,7 @@
           # boot, so that unit must stay enabled or the ID is random every boot.
           "/etc/machine-id"
         ]
-        ++ lib.concatMap (e: e.system.files) persist;
+        ++ lib.concatMap (e: e.files) persist;
       };
     };
 
@@ -69,21 +69,18 @@
   # than off the user aspect, on purpose: whether a home is impermanent is a
   # property of the machine, not of the person. provides.to-users runs it once
   # per user scope, so the pool below is that user's and nothing else.
-  #
-  # Reads only e.home, so the system paths that arrive here from an aspect
-  # included at both scopes are ignored rather than misread as home-relative.
   den.aspects.impermanence.provides.to-users.homeManager =
     {
       host,
-      persist,
+      persistHome,
       lib,
       ...
     }:
     {
       home.persistence.${host.persistRoot} = {
         hideMounts = true;
-        directories = lib.concatMap (e: e.home.directories) persist;
-        files = lib.concatMap (e: e.home.files) persist;
+        directories = lib.concatMap (e: e.directories) persistHome;
+        files = lib.concatMap (e: e.files) persistHome;
       };
     };
 }

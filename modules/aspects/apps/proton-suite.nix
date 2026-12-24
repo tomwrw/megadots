@@ -3,7 +3,7 @@ _: {
   den.aspects.proton-suite = {
     # UNVERIFIED: session and login state for both apps. Check 'ls ~/.config'
     # after first run.
-    persist.home.directories = [
+    persistHome.directories = [
       ".config/Proton"
     ];
 

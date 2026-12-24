@@ -6,7 +6,7 @@
 
     # Holds the OAuth credentials as well as project history, so losing it
     # means logging in again, not just losing state.
-    persist.home.directories = [
+    persistHome.directories = [
       ".claude"
       ".config/claude"
     ];

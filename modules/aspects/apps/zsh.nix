@@ -25,7 +25,7 @@ _: {
     # so the history never reaches /persist and the next activation dies with "A
     # file already exists at ...". A directory entry is a real bind mount from
     # the start.
-    persist.home.directories = [ ".local/share/zsh" ];
+    persistHome.directories = [ ".local/share/zsh" ];
 
     homeManager =
       { config, ... }:

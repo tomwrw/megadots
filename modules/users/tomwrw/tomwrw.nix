@@ -117,9 +117,9 @@ in
     };
 
     # / goes back to a blank snapshot every boot and /home is inside it, so my
-    # home keeps only what is listed here or in an app aspect.s own persist.home
+    # home keeps only what is listed here or in an app aspect's own persistHome
     # block.
-    persist.home.directories = [
+    persistHome.directories = [
       "Documents"
       "Downloads"
       "Pictures"

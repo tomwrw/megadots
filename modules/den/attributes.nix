@@ -36,16 +36,12 @@ in
   # emitting into the class being resolved *and* into the host's OS class, so an
   # unfree package declared by a user aspect is allowed on the host too.
 
-  # State that has to survive the rollback, in two keys because the two halves
-  # land in different option trees in different classes:
+  # State that has to survive the rollback, as den's own docs name it ("Every
+  # aspect declares what it persists"): two attributes, because system and home
+  # paths land in different option trees.
   #
-  #   persist.system.directories = [ "/var/lib/fwupd" ];   -> environment.persistence
-  #   persist.home.directories   = [ ".ssh" ];             -> home.persistence
-  #
-  # They cannot share one key. den.aspects.sops is included at host scope and
-  # at user scope, so a single flat list would push ".config/sops/age" into
-  # environment.persistence as though it were an absolute path. Naming the two
-  # means each consumer reads its own and ignores the other.
+  #   persist.directories     = [ "/var/lib/fwupd" ];   -> environment.persistence
+  #   persistHome.directories = [ ".ssh" ];             -> home.persistence
   #
   # An aspect names only its own paths, never the store: no producer mentions
   # impermanence or where the store is. system/impermanence.nix is the only
@@ -59,25 +55,18 @@ in
   # directory or file appears in it more than once, so two aspects persisting the
   # same path have to be reconciled rather than racing.
   den.attributes.persist = {
-    description = "Paths that survive the rollback: { system = { directories, files }; home = { directories, files }; }";
-    type = types.submodule {
-      options = {
-        system = mkOption {
-          type = paths;
-          default = { };
-        };
-        home = mkOption {
-          type = paths;
-          default = { };
-        };
-      };
-    };
+    description = "System paths that survive the rollback: { directories, files }";
+    type = paths;
+  };
+
+  den.attributes.persistHome = {
+    description = "Home-relative paths that survive the rollback: { directories, files }";
+    type = paths;
   };
 
   # Exposed so a user-scope aspect's system paths reach the host consumer.
   # Without this they are collected in the user scope and silently discarded.
-  # Expose copies rather than moves, so the home entries an aspect emits in the
-  # same breath are still readable where they are consumed.
+  # persistHome needs no policy: it is read in the user scope it is emitted in.
   den.policies.persist =
     _:
     let

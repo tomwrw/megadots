@@ -1,6 +1,6 @@
 { inputs, lib, ... }:
 let
-  # Home-relative, because that is what persist.home deals in. The homeManager
+  # Home-relative, because that is what persistHome deals in. The homeManager
   # block turns it back into an absolute path against home.homeDirectory rather
   # than assuming /home/<user>.
   ageKeyDir = ".config/sops/age";
@@ -31,10 +31,9 @@ in
     # target - see apps/zsh.nix.
     #
     # Included at both host and user scope, so this is emitted twice and only
-    # the user-scope copy is read. That is why persist.home is a separate key
-    # from persist.system: one flat list would push a home-relative path into
-    # environment.persistence as though it were absolute.
-    persist.home.directories = [ ageKeyDir ];
+    # the user-scope copy is read: the host-scope one lands in a pool nothing
+    # reads, rather than in environment.persistence as though it were absolute.
+    persistHome.directories = [ ageKeyDir ];
 
     nixos =
       { config, host, ... }:

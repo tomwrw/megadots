@@ -99,7 +99,7 @@ in
             hm: hm.services.syncthing.enable -> lib.elem 22000 tcp && lib.elem 21027 udp
           ) homes) "a user runs Syncthing but its ports did not reach the host")
 
-          # persist (den/attributes.nix): each half lands in its own store.
+          # persist and persistHome (den/attributes.nix): each lands in its own store.
           (fact (
             lib.all (d: lib.hasPrefix "/" d.dirPath) persisted.directories
             && lib.all (f: lib.hasPrefix "/" f.filePath) persisted.files

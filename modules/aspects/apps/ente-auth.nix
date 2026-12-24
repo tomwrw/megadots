@@ -1,7 +1,7 @@
 _: {
   # Ente Auth, a TOTP authenticator.
   den.aspects.ente-auth = {
-    persist.home.directories = [ ".local/share/io.ente.auth" ];
+    persistHome.directories = [ ".local/share/io.ente.auth" ];
 
     homeManager =
       { pkgs, ... }:

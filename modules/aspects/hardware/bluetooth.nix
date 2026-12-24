@@ -5,5 +5,5 @@ _: {
     hardware.bluetooth.enable = true;
   };
 
-  den.aspects.bluetooth.persist.system.directories = [ "/var/lib/bluetooth" ];
+  den.aspects.bluetooth.persist.directories = [ "/var/lib/bluetooth" ];
 }

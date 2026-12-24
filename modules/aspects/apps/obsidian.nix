@@ -4,7 +4,7 @@
   den.aspects.obsidian = {
     includes = [ (den.batteries.unfree [ "obsidian" ]) ];
 
-    persist.home.directories = [
+    persistHome.directories = [
       ".config/obsidian"
     ];
 

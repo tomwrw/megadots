@@ -12,7 +12,7 @@ _: {
     # direnv 2.37, which put .local/share/direnv/allow/<hash> there on a test
     # 'direnv allow'. Without this, / going back to a blank snapshot every boot
     # means every project asks to be approved again.
-    persist.home.directories = [ ".local/share/direnv" ];
+    persistHome.directories = [ ".local/share/direnv" ];
 
     homeManager = _: {
       programs.direnv = {

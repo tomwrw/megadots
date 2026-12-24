@@ -66,7 +66,7 @@ in
     # file over the target, which is the same trap apps/zsh.nix documents for
     # .zsh_history: the rename replaces impermanence's symlink with a real file
     # and the next activation dies on "A file already exists at ...".
-    persist.home.directories = [ ".local/state/nvim" ];
+    persistHome.directories = [ ".local/state/nvim" ];
 
     homeManager =
       {

@@ -1,7 +1,7 @@
 _: {
   # The Element Matrix client.
   den.aspects.element = {
-    persist.home.directories = [ ".config/Element" ];
+    persistHome.directories = [ ".config/Element" ];
 
     homeManager =
       { pkgs, ... }:

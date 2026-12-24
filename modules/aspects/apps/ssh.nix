@@ -17,7 +17,7 @@ _: {
     # from ssh-keygen - where a file list needed an invariant to police it,
     # because adding a key to the deploy and forgetting to persist it left the
     # key working until the first reboot.
-    persist.home.directories = [ ".ssh" ];
+    persistHome.directories = [ ".ssh" ];
 
     provides.to-hosts.nixos = _: {
       # NixOS works out a usable askpass but leaves this off unless

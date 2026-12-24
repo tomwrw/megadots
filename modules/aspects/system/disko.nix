@@ -113,8 +113,8 @@
                         subvolumes = {
                           # Rolled back to root-blank every boot. /home sits
                           # inside it on purpose: user state is opt-in through
-                          # persist.home, as system state is through
-                          # persist.system.
+                          # persistHome, as system state is through
+                          # persist.
                           "/root" = {
                             mountpoint = "/";
                             mountOptions = [

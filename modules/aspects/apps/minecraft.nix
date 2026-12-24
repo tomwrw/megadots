@@ -1,7 +1,7 @@
 _: {
   # The Prism Minecraft launcher.
   den.aspects.minecraft = {
-    persist.home.directories = [ ".local/share/PrismLauncher" ];
+    persistHome.directories = [ ".local/share/PrismLauncher" ];
 
     homeManager =
       { pkgs, ... }:

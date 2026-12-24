@@ -47,8 +47,8 @@ Both run an ephemeral btrfs root on LUKS, the same user and the same desktop. `/
 own subvolume, deleted and restored from a read-only `root-blank` snapshot by an initrd
 service on every boot; `/nix`, `/persist` and swap are separate subvolumes that survive.
 `/home` deliberately sits *inside* the rolled-back root, so user state is opt-in through
-`persist.home` in the aspect that owns it, exactly as system state is opt-in through
-`persist.system`. Touch `dont-wipe` at the top of the btrfs volume to skip the wipe for a
+`persistHome` in the aspect that owns it, exactly as system state is opt-in through
+`persist`. Touch `dont-wipe` at the top of the btrfs volume to skip the wipe for a
 boot.
 
 The desktop is a host's choice, not the `workstation` aspect's - the same way the
@@ -147,7 +147,7 @@ happen to be mostly `includes`, so there is one concept to learn rather than two
 
 ### Den attributes: how anything crosses a scope
 
-An aspect says what it needs; something else decides how to apply it. All five attributes,
+An aspect says what it needs; something else decides how to apply it. All six attributes,
 and every policy that routes one, live in [den/attributes.nix](modules/den/attributes.nix).
 Each declares the type of one entry, so a wrong value fails at the aspect that emitted it:
 
@@ -165,7 +165,8 @@ firewall.tcp = [ 47984 47989 47990 48010 ];
 
 | Attribute | Carries |
 | --- | --- |
-| `persist` | `system` paths for `environment.persistence`, `home` paths for `home.persistence` |
+| `persist` | system paths for `environment.persistence` |
+| `persistHome` | home-relative paths for `home.persistence`, read in the user's own scope |
 | `firewall` | LAN-only ports, accepted on the host's LAN interface from its LAN subnets |
 | `theme` | the base16 scheme and wallpaper, read by Stylix at *both* scopes |
 | `syncthing-peer` | one device in the mesh, produced per host and consumed per user |
@@ -174,9 +175,9 @@ firewall.tcp = [ 47984 47989 47990 48010 ];
 Note the trap: an attribute emitted from a **user-scope** aspect only reaches the host if an
 expose policy is registered for it in `den.schema.user.includes` - without one it is
 discarded silently, with no error. `syncthing` is included at user scope, so its firewall
-ports depend on exactly that. Expose *copies* rather than moves, which is why one
-`persist` attribute can carry both halves: the `home` entries stay readable in the user scope
-they are consumed in.
+ports depend on exactly that. `persist` and `persistHome` are den's own names for the
+two halves ("Every aspect declares what it persists" in den's attribute recipes), so only
+`persist` needs exposing: `persistHome` is read where it is emitted.
 
 The Syncthing mesh is the same machinery at fleet scale, and is built without the aspect
 knowing the fleet exists: a producer on `den.schema.host.includes` makes every host
@@ -201,7 +202,7 @@ silent, because nothing errors when they happen. It reads every host and fails o
 - a feature and its port disagreeing - sshd and 22, Sunshine and 47989, a user's
   Syncthing and 22000 reaching the host through the expose policy;
 - a home-relative path in `environment.persistence`, or a user missing what the user-scope
-  and host-to-user `persist` routes should have put in their home;
+  and host-to-user `persistHome` routes should have put in their home;
 - a user's Syncthing devices not being every announcing host plus `fleet.externalPeers`.
 
 It also forces each host's disko script, the only place that reads the disk path, and

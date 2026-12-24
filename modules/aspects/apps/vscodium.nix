@@ -10,7 +10,7 @@
 
     # Three separate directories, and missing any one of them costs something
     # that looks like a different bug entirely.
-    persist.home.directories = [
+    persistHome.directories = [
       # Extension state: auth tokens, recently opened, workspace storage.
       ".config/VSCodium"
 

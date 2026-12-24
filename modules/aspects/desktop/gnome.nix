@@ -79,7 +79,7 @@
         ...
       }:
       let
-        # Not a persist.home entry, on purpose - see the comment on the two
+        # Not a persistHome entry, on purpose - see the comment on the two
         # units below.
         liveFile = "${config.home.homeDirectory}/.config/monitors.xml";
         savedFile = "${host.persistRoot}/home/${config.home.username}/.config/monitors.xml";
@@ -170,9 +170,9 @@
       };
 
     # A sibling of the homeManager block above, not a key inside it: this aspect
-    # is host scope, and the persist attribute is read in a user scope, so the data
+    # is host scope, and persistHome is read in a user scope, so the data
     # takes the provides.to-users route.
-    provides.to-users.persist.home.directories = [
+    provides.to-users.persistHome.directories = [
       # The dconf database - window positions, per-app preferences, dash
       # favourites. Everything in dconf.settings above is rewritten on
       # activation; this is for the rest.
@@ -191,7 +191,7 @@
     # openFirewall override above belong here rather than in system/networking.nix.
     firewall.udp = [ 5353 ];
 
-    persist.system.directories = [
+    persist.directories = [
       # Per-account desktop settings (language, session, avatar).
       "/var/lib/AccountsService"
 
