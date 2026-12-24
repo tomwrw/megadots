@@ -28,9 +28,10 @@
         # The build the CPU can run, from the host's declared x86_64Level
         # (den/schema.nix), so there is no choice to get wrong per host: v3
         # where the level allows it, the generic build everywhere else. nyx has
-        # no v4 build, so a level-4 CPU takes v3 too.
+        # no v4 build, so a level-4 CPU takes v3 too. The v3 one is named -bin
+        # since nyx renamed it; the generic build kept its name.
         protonCachyos =
-          if host.x86_64Level >= 3 then chaotic.proton-cachyos_x86_64_v3 else chaotic.proton-cachyos;
+          if host.x86_64Level >= 3 then chaotic.proton-cachyos-bin_x86_64_v3 else chaotic.proton-cachyos;
       in
       {
         programs.steam = {
