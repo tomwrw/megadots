@@ -89,9 +89,9 @@ in
     };
   };
 
-  # The look, stated once by a user and read at both scopes: desktop.stylix
-  # themes the Home Manager session and the host underneath it, and a NixOS
-  # module cannot read a Home Manager option.
+  # The look, read at both scopes: desktop.stylix themes the machine and every
+  # session on it. The host states it (roles/workstation.nix); a user may state
+  # their own, which then themes their session and nothing else.
   den.attributes.theme = {
     description = ''The look: { scheme = "rose-pine-moon"; wallpaper = ./snake.png; }, optionally polarity'';
     type = types.submodule {
@@ -203,7 +203,21 @@ in
       ))
     ];
 
+  # The host's theme, handed down to every user who has none of their own. A
+  # pipe with no stages is all it takes: naming the attribute in a host-scope
+  # policy is what lets a user's empty pool fall back to the host's. A user who
+  # emits a theme reads only their own - it replaces the host's rather than
+  # joining it, so the session sees one entry either way.
+  #
+  # The unused 'host' formal is what makes this a host-scope policy - den reads
+  # the argument names, as the syncthing-mesh note below explains.
+  den.policies.theme =
+    { host, ... }:
+    [ (den.lib.policy.pipe.from "theme" [ ]) ];
+
   den.schema.host.includes = [
+    den.policies.theme
+
     # A host that forgot to announce itself would drop out of every other
     # machine's device list and quietly stop syncing, so the schema does it
     # rather than each host naming it.

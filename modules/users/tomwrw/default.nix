@@ -46,9 +46,10 @@
       den.aspects.ssh
       den.aspects.syncthing
 
-      # Desktop and browser
+      # Desktop and browser. No stylix: the look is the host's
+      # (roles/workstation.nix), and setting theme here would change only my
+      # session.
       den.aspects.firefox
-      den.aspects.stylix
 
       # Development
       den.aspects.git
@@ -86,15 +87,6 @@
       "audio"
       "input"
     ];
-
-    # The taste. aspects/desktop/stylix.nix owns the wiring; this is the only
-    # place that says which scheme and which picture. An attribute rather than an
-    # option because Stylix themes the host as well as the session, and a NixOS
-    # module cannot read a Home Manager option.
-    theme = {
-      scheme = "rose-pine-moon";
-      wallpaper = ../../../assets/wallpaper/samuri.jpg;
-    };
 
     # / goes back to a blank snapshot every boot and /home is inside it, so my
     # home keeps only what is listed here or in an app aspect's own persistHome

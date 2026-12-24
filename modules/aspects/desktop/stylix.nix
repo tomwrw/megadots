@@ -56,15 +56,17 @@ let
     size = 24;
   };
 
-  # Both halves read the same pool. One entry is the only sane state: empty
-  # means nothing emitted the attribute, more than one means two aspects are
-  # claiming the look and the winner would be whichever den collected first.
+  # One entry per scope is the only sane state: empty means nothing emitted the
+  # attribute, more than one means two aspects are claiming the look and the
+  # winner would be whichever den collected first. A user who sets their own
+  # theme still holds one entry - their own replaces the host's rather than
+  # joining it (den/attributes.nix, den.policies.theme).
   pick = lib: theme: if theme == [ ] then null else lib.head theme;
 
   guard = lib: theme: [
     {
       assertion = lib.length theme == 1;
-      message = "desktop.stylix: the theme attribute pool holds ${toString (lib.length theme)} entries, not one. It is set in modules/users/<user>.";
+      message = "desktop.stylix: the theme attribute pool holds ${toString (lib.length theme)} entries, not one. The host's is set by roles/workstation.nix; a user may set their own in modules/users/<user>.";
     }
   ];
 in
@@ -79,11 +81,18 @@ in
     inputs.flake-parts.follows = "flake-parts";
   };
 
-  # Theming at both scopes: the Home Manager session, and the host underneath it
-  # so GDM, the TTY palette and plymouth match. Which scheme and which wallpaper
-  # come from the theme attribute, set in the user aspect - this file owns the
-  # wiring and none of the taste.
-  den.aspects.stylix.homeManager =
+  # Theming at both scopes: the machine - GDM, the TTY palette, plymouth - and
+  # every user's session on it. Which scheme and which wallpaper come from the
+  # theme attribute; this file owns the wiring and none of the taste.
+  #
+  # The host owns the look. The machine half below reads the host's own theme,
+  # so the greeter is the same whoever logs in. Each session reads its user's
+  # pool: a user with no theme of their own inherits the host's, one who sets
+  # it changes their session and nothing else.
+  #
+  # The session half reaches every user through provides.to-users, so a user
+  # does not include this aspect - being on a host that takes it is enough.
+  den.aspects.stylix.provides.to-users.homeManager =
     {
       lib,
       pkgs,
@@ -118,7 +127,7 @@ in
               };
               # No obsidian.vaultNames here: Stylix needs the vault's absolute
               # path, and where the notes live is set with the rest of the
-              # personal choices in users/tomwrw.
+              # personal choices in the user's own aspect.
               qt.enable = false;
             };
           };
@@ -126,11 +135,9 @@ in
       ];
     };
 
-  # Delivered to the host from user scope through provides.to-hosts, the same
-  # route apps/ssh.nix takes, so the attribute resolves in the scope its producer
-  # sits in. Since den #694 a bare nixos block here would stay with the user.
-  # The guard is repeated on this half so a pool that fails to arrive here is an
-  # error rather than an unthemed host.
+  # The machine half, at host scope, so it reads the host's pool. The guard is
+  # repeated here so a host that takes stylix without a theme is an error rather
+  # than an unthemed machine.
   #
   # homeManagerIntegration.autoImport is off, and has to be. Left on, Stylix
   # pushes its own Home Manager module into home-manager.sharedModules while the
@@ -138,7 +145,7 @@ in
   # two differently, evaluates both, and eval dies on 'stylix.base16' being
   # read-only and set twice. Turning it off also drops followSystem, which is no
   # loss: both halves read one attribute and set the same values.
-  den.aspects.stylix.provides.to-hosts.nixos =
+  den.aspects.stylix.nixos =
     {
       lib,
       pkgs,

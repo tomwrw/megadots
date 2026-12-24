@@ -33,7 +33,8 @@ I'm not a developer. I'm a tinkerer with a consultancy job in a technical field 
 - :floppy_disk: **Disko** for declarative disk partitioning.
 - :anger: **CachyOS kernel** for a gaming optimised kernel (opt-in per host).
 - :art: **Stylix** for consistent base16 theming at both scopes - the login screen, TTY
-  and plymouth as well as the user session - driven by a single `theme` Den attribute.
+  and plymouth as well as every user's session - driven by the host's `theme` Den attribute,
+  which a user can override for their own session.
 - :rocket: **nixos-anywhere** for bare metal remote deployment.
 
 ## The hosts
@@ -168,7 +169,7 @@ firewall.tcp = [ 47984 47989 47990 48010 ];
 | `persist` | system paths for `environment.persistence` |
 | `persistHome` | home-relative paths for `home.persistence`, read in the user's own scope |
 | `firewall` | LAN-only ports, accepted on the host's LAN interface from its LAN subnets |
-| `theme` | the base16 scheme and wallpaper, read by Stylix at *both* scopes |
+| `theme` | the base16 scheme and wallpaper, set by the host and read by Stylix at *both* scopes; a user with none of their own inherits the host's |
 | `syncthing-peer` | one device in the mesh, produced per host and consumed per user |
 | `terminal` | how to run a command in a terminal window, so no aspect names one |
 
@@ -238,7 +239,7 @@ security trade-offs:
 Things that are deliberate rather than missed, so you can judge whether they suit you:
 
 - **Stylix's own Home Manager auto-import is switched off.** Stylix is applied at both
-  scopes, each half reading the same `theme` attribute. Leaving
+  scopes, each half reading the `theme` attribute of its own scope. Leaving
   `homeManagerIntegration.autoImport` at its default has Stylix push its Home Manager
   module into `home-manager.sharedModules` as well; the module system keys that
   differently from den's import, evaluates it twice, and dies on `stylix.base16` being
