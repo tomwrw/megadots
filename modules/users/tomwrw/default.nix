@@ -73,6 +73,8 @@
       den.aspects.ente-auth
       den.aspects.ente-desktop
       den.aspects.filen-desktop
+      den.aspects.keepassxc
+      den.aspects.nextcloud-client
       den.aspects.proton-suite
     ];
 
