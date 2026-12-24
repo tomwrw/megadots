@@ -208,9 +208,9 @@ in
         description = "Build HOST's closure locally, no activation.";
         text = ''
           ${requireHost}
-          # The CachyOS cache, which the justfile kept in a 'cachyos-cache'
-          # variable. IFD is on because stylix reads its base16 scheme out of a
-          # derivation at eval time.
+          # nyx's cache, for the CachyOS kernel (the justfile kept it in a
+          # 'cachyos-cache' variable). IFD is on because stylix reads its
+          # base16 scheme out of a derivation at eval time.
           nixos-rebuild build --flake ".#$host" \
             --option allow-import-from-derivation true \
             --option extra-substituters 'https://nyx-cache.chaotic.cx/' \

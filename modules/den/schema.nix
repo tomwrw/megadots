@@ -24,18 +24,6 @@
       default = "/persist";
       description = "Mountpoint of the store that survives the rollback.";
     };
-
-    # How far along the x86-64 microarchitecture levels this machine's CPU
-    # goes. Eval cannot see the CPU - _hardware.nix only records its vendor - so
-    # this is declared, like the disk and the LAN interface. Check it on the
-    # machine: '/lib64/ld-linux-x86-64.so.2 --help | grep supported'. Read by
-    # what is built for a level (Proton-CachyOS v3) and by the Zen 4 kernel
-    # guard. 1 is any x86-64, the default no CPU can fail.
-    options.x86_64Level = lib.mkOption {
-      type = lib.types.ints.between 1 4;
-      default = 1;
-      description = "Highest x86-64 microarchitecture level (x86-64-v1 to v4) the CPU supports.";
-    };
   };
 
   # Facts about a person, true on every host they log into. Set once per user

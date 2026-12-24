@@ -142,7 +142,6 @@ in
               (
                 { lib, ... }:
                 {
-                  hardware.cpu.amd.updateMicrocode = lib.mkForce false;
                   services.displayManager.enable = lib.mkForce false;
                   networking.firewall.allowedTCPPorts = [ 9 ];
                   services.sunshine.enable = lib.mkForce false;
@@ -162,10 +161,6 @@ in
             lib.any (f: !f.ok && f.msg == "${name}: ${msg}") (factsOf name nixos);
         in
         [
-          {
-            what = "the Zen 4 kernel guard (system/linux-kernel.nix)";
-            fired = assertionFired endgame "lto-znver4";
-          }
           {
             what = "the workstation desktop guard (roles/workstation.nix)";
             fired = assertionFired endgame "no desktop aspect";

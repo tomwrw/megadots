@@ -1,11 +1,11 @@
 _: {
   # A sched_ext scheduler and an auto-nice daemon: the two halves CachyOS
   # installs by default on top of its kernel, and the part of "CachyOS feel"
-  # that system/linux-kernel.nix alone does not deliver. The lto variants are
-  # EEVDF, not BORE - nyx and upstream both only apply the BORE patch to the
-  # bore/hardened/rt-bore flavours, and once a sched_ext scheduler is loaded
-  # the in-kernel class is bypassed anyway, so this is where the scheduler
-  # choice actually happens.
+  # that system/cachyos-kernel.nix alone does not deliver. That kernel is EEVDF,
+  # not BORE (CONFIG_SCHED_BORE is unset) - nyx and upstream only apply the
+  # BORE patch to the bore/hardened/rt-bore flavours - and once a sched_ext
+  # scheduler is loaded the in-kernel class is bypassed anyway, so this is
+  # where the scheduler choice actually happens.
   #
   # Nothing here changes an idle desktop. It is for the moment a game or a
   # rebuild pegs every thread and the compositor, audio and input still have

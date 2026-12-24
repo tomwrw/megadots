@@ -45,10 +45,7 @@
     den.hosts.x86_64-linux = {
       endgame = {
         stateVersion = "26.05";
-        # Zen 4. Verify via '/lib64/ld-linux-x86-64.so.2 --help | grep supported'.
-        x86_64Level = 4;
         settings = {
-          linux-kernel.variant = "lto-znver4";
           disko = {
             device = "/dev/disk/by-id/nvme-Sabrent_SB-RKT5-2TB_48836385600606";
             swapSize = "48G";

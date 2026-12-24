@@ -41,7 +41,7 @@ I'm not a developer. I'm a tinkerer with a consultancy job in a technical field 
 
 | Host | Machine | Desktop | Bootloader | Kernel | Aspects |
 | --- | --- | --- | --- | --- | --- |
-| `endgame` | AMD desktop (zen4) | GNOME | lanzaboote (Secure Boot) | CachyOS `lto-znver4` | base, workstation, gaming, dev |
+| `endgame` | AMD desktop (zen4) | GNOME | lanzaboote (Secure Boot) | CachyOS (`linuxPackages_cachyos`) | base, workstation, gaming, dev |
 | `flatmate` | Microsoft Surface Pro (Intel) | GNOME | lanzaboote (Secure Boot) | nixpkgs default | base, workstation, dev |
 
 Both run an ephemeral btrfs root on LUKS, the same user and the same desktop. `/` is its
@@ -236,8 +236,7 @@ builds each `nftables.service`, which runs `nft --check` on its ruleset.
 `controls` is what makes those green results mean something. A check that only ever sees
 healthy hosts passes whether or not it can still fail, so this one builds the real hosts
 with something deliberately broken (through `extendModules`) and fails if any of these
-stops firing: the Zen 4 kernel guard, the workstation desktop guard, the Surface standby
-guard, and the `routing` facts for a port open everywhere, Sunshine without its port, and
+stops firing: the workstation desktop guard, the Surface standby guard, and the `routing` facts for a port open everywhere, Sunshine without its port, and
 a port listed twice in one rule. It also fails if a host it breaks has been renamed away,
 rather than passing with nothing left to test.
 
@@ -279,13 +278,12 @@ Things that are deliberate rather than missed, so you can judge whether they sui
   user can get arbitrary content into the store, and `endgame` is the machine that then
   signs whatever it boots with its Secure Boot key.
 - **A third-party binary cache supplies that host's kernel.**
-  [system/nyx-cache.nix](modules/aspects/system/nyx-cache.nix) trusts
-  [chaotic-cx/nyx](https://www.nyx.chaotic.cx/) for prebuilt CachyOS kernels, and for
-  proton-cachyos in [apps/steam.nix](modules/aspects/apps/steam.nix). It composes with the
-  point above: a compromised cache could hand `endgame` a kernel its own Secure Boot chain
-  would then sign and boot without complaint. Accepted so that a znver4 LTO kernel does not
-  have to be compiled locally on every bump. Only hosts that take a package from nyx trust
-  it - the aspect is included by the two that do, and `flatmate` has neither.
+  [system/cachyos-kernel.nix](modules/aspects/system/cachyos-kernel.nix) trusts
+  [chaotic-cx/nyx](https://www.nyx.chaotic.cx/) for the prebuilt CachyOS kernel. It
+  composes with the point above: a compromised cache could hand `endgame` a kernel its own
+  Secure Boot chain would then sign and boot without complaint. Accepted so that the
+  kernel is a download rather than a local build on every bump. Only a host that includes
+  the aspect trusts the cache, and `flatmate` does not.
 - **Real hardware serials are in the roster.** `settings.disko.device` in
   [den/hosts.nix](modules/den/hosts.nix) carries the NVMe serial of each machine.
   `/dev/disk/by-id/` is the correct stable identifier - disko partitions on it - so it
@@ -392,10 +390,8 @@ machine.
    Evaluation interpolates this path from the hostname, so a missing file fails the build.
 4. **The roster entry** in [modules/den/hosts.nix](modules/den/hosts.nix): the system disk
    and swap size under `settings.disko` (a stable `/dev/disk/by-id/` path), the LAN
-   interface name from `ip -br link` and the LAN's subnets under `settings.networking`, the
-   age recipient from step 2 under `settings.sops`, and `x86_64Level` if the CPU goes past x86-64-v1 (check
-   with `/lib64/ld-linux-x86-64.so.2 --help | grep supported`). That one fact picks the
-   Proton-CachyOS build and is what the Zen 4 kernel guard checks.
+   interface name from `ip -br link` and the LAN's subnets under `settings.networking`, and the
+   age recipient from step 2 under `settings.sops`.
 5. **`modules/hosts/<name>/`** with a `default.nix` listing the aspects it takes and a
    `_hardware.nix` from `nixos-generate-config`.
 
