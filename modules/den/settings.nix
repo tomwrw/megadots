@@ -16,18 +16,25 @@
 # settings block is not merged across files - the last definition wins
 # silently - so declare it once, in the aspect's own file.
 { den, lib, ... }:
+let
+  settingsOption = {
+    options.settings = lib.mkOption {
+      type = import ./_settings-type.nix { inherit den lib; };
+      default = { };
+      description = "Per-aspect typed settings, one subtree per aspect that declares a settings block.";
+    };
+  };
+in
 {
   den.reservedKeys = [ "settings" ];
 
-  # Hosts only. Nothing per-user is an aspect knob yet; den.schema.user takes
-  # the same option if one turns up.
-  den.schema.host.imports = [
-    {
-      options.settings = lib.mkOption {
-        type = import ./_settings-type.nix { inherit den lib; };
-        default = { };
-        description = "Per-aspect typed settings, one subtree per aspect that declares a settings block.";
-      };
-    }
-  ];
+  # The same tree on hosts and on users, so one settings block serves both: a
+  # per-host knob is set in the roster and read as host.settings.<aspect>, a
+  # per-user knob is set in den.users.<name>.settings and read as
+  # user.settings.<aspect> - roles/dev.nix's userTools, for one. Every entity
+  # gets every aspect's subtree, whether it means anything there or not;
+  # user.settings.disko exists and nothing reads it. A setting with no default
+  # only errors when read, so the host-only ones cost a user nothing.
+  den.schema.host.imports = [ settingsOption ];
+  den.schema.user.imports = [ settingsOption ];
 }

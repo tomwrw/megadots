@@ -16,6 +16,12 @@
       sk-primary = "sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAIPiQIe8ejl2D9ZLBZCHYyt7Iyh9jFHZ5iMYydq57DnDSAAAACnNzaDp0b213cnc= tomwrw-primary";
       sk-backup = "sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAIG+ODAzUIgoEOgf1+ijqOPCljmYoXn9HETmJ1kP5cuAFAAAACnNzaDp0b213cnc= tomwrw-backup";
     };
+    # The user half of each role, wherever a host takes it. Off unless asked
+    # for, so these say "yes" rather than a newcomer having to say "no".
+    settings = {
+      dev.userTools = true;
+      gaming.userTools = true;
+    };
   };
 
   den.aspects.tomwrw = {
