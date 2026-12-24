@@ -7,12 +7,12 @@
 let
   # .sops.yaml, rendered from den rather than kept by hand. Which files exist
   # and who may read each is a fact den already holds - one secrets file per
-  # host and per user, a host's readable by the host and the users on it - so
-  # the only inputs are the recipients themselves: each host's in its
-  # settings.sops.recipient, each user's in den.users.<name>.ageRecipient, and
-  # the recovery tokens' in fleet.sops (den/hosts.nix). A new host or user gets
-  # its rule by existing; there is no block to forget, which used to mean its
-  # secrets were encrypted to nobody.
+  # host, readable by the host and the users on it - so the only inputs are
+  # the recipients themselves: each host's in its settings.sops.recipient,
+  # each user's in den.users.<name>.ageRecipient, and the recovery tokens' in
+  # fleet.sops (den/hosts.nix). A new host gets its rule, and a new user their
+  # place in it, by existing; there is no block to forget, which used to mean
+  # its secrets were encrypted to nobody. There are no user secrets files.
   inherit (config.fleet) sops;
 
   hosts = lib.concatMap (
@@ -55,13 +55,9 @@ let
     }  # Recovery recipients: every file is also encrypted to these.
     ${lib.concatMapStrings (r: "  - &${r.name} ${r.recipient}\n") sops.recovery}
     creation_rules:
-    ${
-      lib.concatMapStrings (
-        h: rule "^modules/hosts/${h.name}/secrets\\.yaml$" (h.users ++ [ h.name ] ++ recovery)
-      ) hosts
-    }${
-      lib.concatMapStrings (u: rule "^modules/users/${u}/secrets\\.yaml$" ([ u ] ++ recovery)) users
-    }'';
+    ${lib.concatMapStrings (
+      h: rule "^modules/hosts/${h.name}/secrets\\.yaml$" (h.users ++ [ h.name ] ++ recovery)
+    ) hosts}'';
 in
 {
   perSystem =

@@ -11,6 +11,8 @@ let
   # exactly the file someone would edit to hide a key.
   needles = [
     ("AGE-SECRET" + "-KEY-1")
+    # The post-quantum form sops 3.13 also reads.
+    ("AGE-SECRET" + "-KEY-PQ-1")
     ("BEGIN " + "OPENSSH PRIVATE KEY")
     ("BEGIN " + "RSA PRIVATE KEY")
     ("BEGIN " + "EC PRIVATE KEY")
@@ -230,11 +232,12 @@ in
 
             # sops leaves a 'sops:' metadata block on everything it encrypts,
             # so the absence of one means a secrets.yaml was committed in the
-            # clear. Each host and user keeps its own next to its module.
+            # clear. Each host keeps its own next to its module; there are no
+            # user secrets files.
             shopt -s nullglob
-            files=(modules/hosts/*/secrets.yaml modules/users/*/secrets.yaml)
+            files=(modules/hosts/*/secrets.yaml)
             if [ ''${#files[@]} -eq 0 ]; then
-              echo "check-secrets: found no secrets.yaml under modules/hosts or modules/users - has the layout moved?" >&2
+              echo "check-secrets: found no secrets.yaml under modules/hosts - has the layout moved?" >&2
               exit 1
             fi
             for f in "''${files[@]}"; do

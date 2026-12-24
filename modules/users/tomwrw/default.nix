@@ -47,8 +47,7 @@
       den.aspects.shell
       den.aspects.shell.zsh
 
-      # Secrets and keys
-      den.aspects.sops
+      # Keys
       den.aspects.ssh
 
       # Desktop and browser. No stylix: the look is the host's
@@ -105,6 +104,12 @@
       # A plain folder now, no longer synced: the name outlived Syncthing. This
       # checkout and the notes vault below live in it.
       "Syncthing"
+      # My admin age key, which every host's secrets file is also encrypted to:
+      # what lets the sops CLI open them from here. Nothing on the system reads
+      # it - each host decrypts with its own key. The directory rather than
+      # keys.txt, as apps/ssh.nix does, so a key deploy drops in before first
+      # boot is covered however it arrives.
+      ".config/sops/age"
     ];
 
     homeManager =

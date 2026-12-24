@@ -24,7 +24,7 @@ I'm not a developer. I'm a tinkerer with a consultancy job in a technical field 
 
 - :desktop_computer: **NixOS** aspects for multiple hosts.
 - :house: **Home Manager** as a NixOS module.
-- :ghost: **sops-nix** for secrets management, with dedicated age key support for hosts and users.
+- :ghost: **sops-nix** for secrets management: one file per host, encrypted to that host's age key, the age keys of the users on it, and two FIDO2 recovery keys.
 - :key: **FIDO2 hardware keys** (Token2 PIN+) for SSH, with an optional extra LUKS unlock keyslot alongside the passphrase.
 - :camera_flash: **Impermanence** on an ephemeral btrfs root - `/` is restored from a blank
   snapshot on every boot, and state is opt-in per aspect.
@@ -122,7 +122,7 @@ modules/
 ├── hosts/                # one directory per host: its aspects, _hardware.nix and secrets.yaml
 │   ├── endgame/
 │   └── flatmate/
-└── users/                # one directory per person: facts, aspect and secrets.yaml
+└── users/                # one directory per person: their facts and their aspect
     └── tomwrw/
 ```
 
@@ -367,7 +367,7 @@ machine.
 
    ```text
    <usb>/hosts/<hostname>/age.txt                        # -> <persistRoot>/var/lib/sops-nix/key.txt
-   <usb>/users/<username>/.config/sops/age/keys.txt      # -> ~/.config/sops/age/keys.txt
+   <usb>/users/<username>/.config/sops/age/keys.txt      # -> ~/.config/sops/age/keys.txt (admin key, for the sops CLI)
    <usb>/users/<username>/.ssh/id_ed25519{,.pub}
    <usb>/users/<username>/.ssh/id_ed25519_sk_primary{,.pub}   # FIDO2 handles; useless
    <usb>/users/<username>/.ssh/id_ed25519_sk_backup{,.pub}    # without the physical token
@@ -411,7 +411,9 @@ no shared aspect changes. In order:
 
 1. **An age key pair for them** (`age-keygen`). The public half is their recipient; the
    private half goes on the USB as `<usb>/users/<name>/.config/sops/age/keys.txt`, and
-   into their home by hand on a host that is already installed.
+   into their home by hand on a host that is already installed. Only the `sops` CLI reads
+   it, to open the host files; list `.config/sops/age` in their `persistHome` so it
+   survives the rollback, as [users/tomwrw](modules/users/tomwrw/default.nix) does.
 2. **`modules/users/<name>/default.nix`** with two blocks, modelled on
    [users/tomwrw/default.nix](modules/users/tomwrw/default.nix):
    - `den.users.<name>` - the facts: `email`, `ageRecipient`, `sshKeys`, a pinned `uid` if
@@ -422,11 +424,9 @@ no shared aspect changes. In order:
      administrator: it is what adds `wheel`.
 3. **`users.<name> = { };`** under each host they log into, in
    [den/hosts.nix](modules/den/hosts.nix).
-4. **`nix run .#write-sops-config`.** Their recipient joins every host file they are on,
-   and their own file gets a rule.
-5. **Their secrets.** `users/<name>/password` (a `mkpasswd` hash) in each of those hosts'
-   `modules/hosts/<host>/secrets.yaml`, and a `modules/users/<name>/secrets.yaml` for
-   their own.
+4. **`nix run .#write-sops-config`.** Their recipient joins every host file they are on.
+5. **Their password.** `users/<name>/password` (a `mkpasswd` hash) in each of those hosts'
+   `modules/hosts/<host>/secrets.yaml`. There are no per-user secrets files.
 6. **`nix run .#secrets-updatekeys`**, then `nix flake check` and a rebuild.
 
 They get the host's theme, gnome's defaults and the machine half of every role without

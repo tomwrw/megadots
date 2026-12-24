@@ -66,7 +66,7 @@
           };
           ageRecipient = lib.mkOption {
             type = lib.types.str;
-            description = "The user's public age recipient. Their own secrets file and every host file they are on are encrypted to it.";
+            description = "The user's public age recipient. Every host secrets file they are on is encrypted to it, so they can open it with the sops CLI.";
             example = "age1...";
           };
           # Pinned rather than auto-allocated for anyone deploy seeds a home
