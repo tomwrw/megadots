@@ -88,9 +88,10 @@
   # - "homeManager" is the only thing that activates den's home-manager
   #   battery. Narrow this list and every user's Home Manager config stops
   #   being built, silently - no eval error, just a system with none of it.
-  # - "user" is the NixOS-side class. It's what makes the `user` block in
-  #   users/<name>/default.nix apply, which is where the account itself and its
-  #   hashedPasswordFile come from.
+  # - "user" is the NixOS-side class. It's what makes every `user` block apply
+  #   - system/account.nix's, which builds the account and its
+  #   hashedPasswordFile from the facts above, and users/<name>/default.nix's
+  #   groups.
   #
   # mkDefault so an individual user can still narrow it - a service account
   # with no home would set classes = [ "user" ].

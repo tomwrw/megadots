@@ -76,12 +76,12 @@ almost everything in this repo:
 - **Den attribute** + **policy** - an attribute is named data an aspect emits, with a type
   den checks every value against; a policy routes it. All of both live in
   [den/attributes.nix](modules/den/attributes.nix).
-- **settings** - a value an aspect needs that differs per machine. The aspect declares it
-  with a type and a default where one makes sense -
+- **settings** - a value an aspect needs that differs per machine or per person. The
+  aspect declares it with a type and a default where one makes sense -
   [networking](modules/aspects/system/networking.nix) declares `lanInterface` and
   `lanSubnets` - and each host sets it in the roster. A required one left unset fails
-  eval naming the option. This is den's documented pattern, wired up in
-  [den/settings.nix](modules/den/settings.nix).
+  eval naming the option. A user sets theirs in `den.users.<name>.settings`, the same tree.
+  This is den's documented pattern, wired up in [den/settings.nix](modules/den/settings.nix).
 
 ### Start here
 
@@ -97,6 +97,8 @@ The shortest path through the repo, in reading order:
 5. [aspects/system/networking.nix](modules/aspects/system/networking.nix) - a real aspect, and
    the single consumer of the firewall attribute.
 6. [den/attributes.nix](modules/den/attributes.nix) - every channel that crosses a scope.
+7. [users/tomwrw/default.nix](modules/users/tomwrw/default.nix) - a person: facts in
+   `den.users`, choices in `den.aspects`, and nothing that builds an account.
 
 ## Layout
 
@@ -120,7 +122,8 @@ modules/
 ├── hosts/                # one directory per host: its aspects, _hardware.nix and secrets.yaml
 │   ├── endgame/
 │   └── flatmate/
-└── users/tomwrw/         # the user, itself just another aspect, and its secrets.yaml
+└── users/                # one directory per person: facts, aspect and secrets.yaml
+    └── tomwrw/
 ```
 
 Aspect names are short and flat: `modules/aspects/system/sops.nix` declares
@@ -187,6 +190,36 @@ and [apps/syncthing.nix](modules/aspects/apps/syncthing.nix) reads the pool it i
 Peers that aren't den hosts - the NAS - are appended to the same pipe from
 `fleet.externalPeers` in [den/hosts.nix](modules/den/hosts.nix), so they arrive
 indistinguishable from a fleet host.
+
+### Users: where a person's things go
+
+A host shared by more than one person needs a rule for every piece of user configuration,
+or the second person inherits the first one's editor, wallpaper and git identity. This is
+the rule:
+
+| What | Where | Example |
+| --- | --- | --- |
+| A fact about a person | `den.users.<name>`, typed by [den/schema.nix](modules/den/schema.nix), in `users/<name>/default.nix` | email, SSH keys, age recipient, uid |
+| A per-user knob of a shared aspect | that aspect's `settings`, set as `den.users.<name>.settings.<aspect>` | `dev.userTools = true` |
+| A per-host knob | that aspect's `settings`, set in the [roster](modules/den/hosts.nix) | `syncthing.id`, `disko.device` |
+| One person's apps and taste | `den.aspects.<name>` in `users/<name>/default.nix` | includes, extra groups, the notes vault |
+| One person on one host | `den.aspects.<name>.provides.<host>` | none needed yet |
+| A host's defaults for everyone on it | `provides.to-users`, with taste at `lib.mkDefault` so a user can override it | [gnome](modules/aspects/desktop/gnome.nix)'s dconf |
+| The machine's look | the `theme` attribute at host scope, in [roles/workstation.nix](modules/aspects/roles/workstation.nix); a user's own `theme` changes their session only | rose-pine-moon |
+
+Three things follow from it:
+
+- **No user file builds an account.** [system/account.nix](modules/aspects/system/account.nix)
+  turns the facts into the uid, the password secret and the authorized keys for every
+  user, and [apps/git.nix](modules/aspects/apps/git.nix) turns the same facts into the
+  signing identity. [users/tomwrw/default.nix](modules/users/tomwrw/default.nix) is left
+  holding only choices.
+- **A role's user half is opt-in.** [dev](modules/aspects/roles/dev.nix) and
+  [gaming](modules/aspects/roles/gaming.nix) give their tools only to a user who sets
+  `settings.<role>.userTools = true`, so a second person on endgame gets Steam and VMs
+  from the machine but not three editors and an emulator suite.
+- **A user aspect never names a host,** and a host never names a user's apps. The roster
+  says who is on a machine and nothing else.
 
 ### Checks
 
@@ -385,11 +418,47 @@ SSH works, and run `nix run .#deploy <name>`. nixos-anywhere partitions with dis
 USB tree into /persist, chowns it to the user, and installs. The machine comes up with its
 secrets decryptable and its keys in place - no second pass, nothing to do by hand.
 
+### Adding a user
+
+A second person on an existing host is a registry entry, an aspect and a roster line -
+no shared aspect changes. In order:
+
+1. **An age key pair for them** (`age-keygen`). The public half is their recipient; the
+   private half goes on the USB as `<usb>/users/<name>/.config/sops/age/keys.txt`, and
+   into their home by hand on a host that is already installed.
+2. **`modules/users/<name>/default.nix`** with two blocks, modelled on
+   [users/tomwrw/default.nix](modules/users/tomwrw/default.nix):
+   - `den.users.<name>` - the facts: `email`, `ageRecipient`, `sshKeys`, a pinned `uid` if
+     deploy will seed their home, and `settings` for any role user half they want, such as
+     `dev.userTools = true`. `fullName` defaults to the login name.
+   - `den.aspects.<name>` - what they use: `includes` for their apps, and
+     `user.extraGroups`. Leave out `den.batteries.primary-user` unless they are an
+     administrator: it is what adds `wheel`.
+3. **`users.<name> = { };`** under each host they log into, in
+   [den/hosts.nix](modules/den/hosts.nix).
+4. **`nix run .#write-sops-config`.** Their recipient joins every host file they are on,
+   and their own file gets a rule.
+5. **Their secrets.** `users/<name>/password` (a `mkpasswd` hash) in each of those hosts'
+   `modules/hosts/<host>/secrets.yaml`, and a `modules/users/<name>/secrets.yaml` for
+   their own - with `syncthing/<host>/{key,cert,guiPassword}` if they include Syncthing.
+6. **`nix run .#secrets-updatekeys`**, then `nix flake check` and a rebuild.
+
+They get the host's theme, gnome's defaults and the machine half of every role without
+asking for any of it; anything of their own overrides the first two for their session
+only.
+
+One thing to know before step 4: a host's secrets file is encrypted to every user on that
+host, so each of them can read the whole file - every user's password hash on it
+included. That is fine for a household of admins; for someone who should not hold the
+host's secrets, keep them out of those files and give their password another route.
+
 ### Adapting this for yourself
 
 Fork it, then: replace `modules/users/` and `modules/hosts/` with your own, empty the
-roster in `modules/den/hosts.nix`, put your own age recipients there (`fleet.sops` and each
-host's `settings.sops.recipient`) and run `nix run .#write-sops-config`, and
+roster in `modules/den/hosts.nix`, put your own age recipients in (`fleet.sops.recovery` and
+each host's `settings.sops.recipient` there, each user's `ageRecipient` in their
+`den.users` entry) and run `nix run .#write-sops-config`, set your own `theme` in
+[roles/workstation.nix](modules/aspects/roles/workstation.nix), and
 replace `assets/` (the wallpapers are not covered by this repo's licence - see
 [LICENSE](LICENSE)). The parts worth keeping are `modules/aspects/` and `modules/den/` -
 no aspect names a host or a user, and what differs per machine is a setting in the

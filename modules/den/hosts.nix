@@ -108,6 +108,9 @@
           gnome.xkbLayout = "gb";
           sops.recipient = "age1hwdpgjlttsgxlu0qtqd4x752tx3ucn8n6ghc3etwnmru430ugcvquv4kkg";
         };
+        # Membership only: who is on this machine is the roster's call. Who
+        # they are - email, keys, uid, their per-user settings - is
+        # den.users.<name> in users/<name>/default.nix, the same on every host.
         users.tomwrw = { };
       };
 

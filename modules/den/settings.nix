@@ -1,5 +1,6 @@
-# den's aspect-settings pattern: where a value that differs between machines
-# lives, when it belongs to one aspect rather than to the machine itself.
+# den's aspect-settings pattern: where a value that differs between machines,
+# or between people, lives when it belongs to one aspect rather than to the
+# machine or person itself.
 #
 # An aspect declares its tunables next to the code that reads them
 # (den.aspects.<name>.settings.<opt> = lib.mkOption ...), the roster sets them
@@ -8,7 +9,12 @@
 # at the exact path, and a setting with no default fails on any host that takes
 # the aspect without setting it - so nothing falls back silently.
 #
-# den/schema.nix keeps only facts about the machine itself, like stateVersion.
+# The same pattern serves users: the aspect declares the knob once, a user sets
+# it in den.users.<user>.settings.<aspect>, and the aspect reads
+# user.settings.<aspect>.
+#
+# den/schema.nix keeps only facts about the entity itself - a machine's
+# stateVersion, a person's email - not knobs of any one aspect.
 #
 # Two traps, both from den's guide. Settings must sit on a static aspect
 # attrset: a whole-aspect function ({ host, ... }: { ... }) hides them from the

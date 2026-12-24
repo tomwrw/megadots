@@ -10,8 +10,10 @@
   # one plain aspect reached through two users would set up the first and skip
   # the second.
   #
-  # The password hash is the sops secret users/<name>/password in the user's
-  # own secrets file. neededForUsers so it is on disk before users are created,
+  # The password hash is the sops secret users/<name>/password in each host's
+  # secrets file - a NixOS secret, so system/sops.nix's host defaultSopsFile -
+  # and every host the user is on needs it. neededForUsers so it is on disk
+  # before users are created,
   # which is what makes a declarative account with no mutable password work at
   # all; that one line has to reach the host, so it takes provides.to-hosts
   # (den/defaults.nix includes mutual-provider on every host).
