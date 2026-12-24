@@ -18,12 +18,12 @@
         # *names* of a function's formal arguments, so an argument the body
         # never mentions is still load-bearing:
         #
-        #   pipe.collectAll ({ host, ... }: true)
+        #   den.policies.theme = { host, ... }: [ (pipe.from "theme" [ ]) ];
         #
-        # names the entity kinds the stage is allowed to match. deadnix sees an
-        # unused pattern name and rewrites it to (_: true), which matches
-        # nothing, and nothing errors - the Syncthing mesh just silently loses
-        # every peer. Same shape as den's config-dependent attribute thunks, where
+        # names the entity kind the policy runs for. deadnix sees an unused
+        # pattern name and rewrites it to _, which names no kind, and nothing
+        # errors - every session just silently loses the host's theme
+        # (den/attributes.nix). Same shape as den's config-dependent attribute thunks, where
         # the argument list is what den inspects to decide when to resolve.
         #
         # Everything else deadnix finds is still worth finding, so this turns

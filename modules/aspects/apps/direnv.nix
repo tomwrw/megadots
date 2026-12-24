@@ -22,7 +22,7 @@ _: {
         # a project is instant instead of a fresh evaluation, and the closure
         # survives the weekly nix.gc in system/nix.nix. The cache lives in a
         # .direnv directory inside the project itself, which for everything I
-        # work on is under ~/Syncthing - already persisted by apps/syncthing.nix.
+        # work on is under ~/Syncthing - already persisted by users/tomwrw.
         nix-direnv.enable = true;
       };
 

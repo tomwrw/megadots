@@ -31,15 +31,6 @@ in
         _: nixos: nixos.pkgs.stdenv.hostPlatform.system == system
       ) config.flake.nixosConfigurations;
 
-      # Every host that announces itself, on any system, plus the external
-      # peers: what each user's Syncthing device list has to be.
-      mesh = lib.sort lib.lessThan (
-        lib.concatMap (
-          sys: lib.attrNames (lib.filterAttrs (_: h: h.settings.syncthing.enable) config.den.hosts.${sys})
-        ) (lib.attrNames config.den.hosts)
-        ++ lib.attrNames config.fleet.externalPeers
-      );
-
       # Plain facts read off one evaluated host, each with what it means when it
       # is false.
       factsOf =
@@ -57,7 +48,6 @@ in
             in
             if m == null then [ ] else map lib.toInt (lib.splitString ", " (lib.head m));
           tcp = lib.concatMap (portsIn "tcp") lines;
-          udp = lib.concatMap (portsIn "udp") lines;
 
           homes = map (u: c.home-manager.users.${u}) (lib.attrNames roster.users);
           homeDirs = hm: map (d: d.directory) hm.home.persistence.${roster.persistRoot}.directories;
@@ -94,10 +84,6 @@ in
           # varies by role, since only a gaming host runs Sunshine.
           (fact (c.services.openssh.enable == lib.elem 22 tcp) "sshd and port 22 disagree")
           (fact (c.services.sunshine.enable == lib.elem 47989 tcp) "Sunshine and port 47989 disagree")
-          # Syncthing's ports come from user scope, so this is user-attributes.
-          (fact (lib.all (
-            hm: hm.services.syncthing.enable -> lib.elem 22000 tcp && lib.elem 21027 udp
-          ) homes) "a user runs Syncthing but its ports did not reach the host")
 
           # persist and persistHome (den/attributes.nix): each lands in its own store.
           (fact (
@@ -110,13 +96,6 @@ in
           (fact (
             c.services.desktopManager.gnome.enable -> lib.all (hm: lib.elem ".config/dconf" (homeDirs hm)) homes
           ) "GNOME's dconf is not persisted for a user (host to user)")
-
-          # syncthing-peer (den/attributes.nix): the cross-host pipe.
-          (fact (lib.all (
-            hm:
-            hm.services.syncthing.enable
-            -> lib.sort lib.lessThan (lib.attrNames hm.services.syncthing.settings.devices) == mesh
-          ) homes) "a user's Syncthing devices are not every announcing host plus fleet.externalPeers")
 
           # The installed system mounts by partition label, so only disko's
           # scripts read the disk path - and nothing else in CI would. Forced for

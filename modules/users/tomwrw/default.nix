@@ -47,10 +47,9 @@
       den.aspects.shell
       den.aspects.shell.zsh
 
-      # Secrets, keys and sync
+      # Secrets and keys
       den.aspects.sops
       den.aspects.ssh
-      den.aspects.syncthing
 
       # Desktop and browser. No stylix: the look is the host's
       # (roles/workstation.nix), and setting theme here would change only my
@@ -103,6 +102,9 @@
       "Pictures"
       "Videos"
       "Music"
+      # A plain folder now, no longer synced: the name outlived Syncthing. This
+      # checkout and the notes vault below live in it.
+      "Syncthing"
     ];
 
     homeManager =
@@ -123,8 +125,7 @@
         # repo from any directory. The mutable checkout, deliberately - not
         # inputs.self, which evaluates to a /nix/store path that nix flake
         # update cannot write a lock file into. Same homeDirectory-relative
-        # shape as the vault above, out of the same Syncthing tree, so it
-        # resolves on every host that syncs it.
+        # shape as the vault above, in the same persisted ~/Syncthing folder.
         #
         # One consequence: "nh os switch" now means this flake even while
         # standing in another checkout. "nh os switch ." overrides it for the

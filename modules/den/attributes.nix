@@ -1,6 +1,5 @@
 {
   den,
-  config,
   lib,
   ...
 }:
@@ -133,95 +132,23 @@ in
     };
   };
 
-  # One device in the mesh. Produced once per host, consumed once per user, so
-  # it crosses both the fleet and the scope boundary. The syncthing aspect just
-  # reads the pool it is handed and knows nothing about which machines I own.
-  den.attributes.syncthing-peer = {
-    description = ''One device in the Syncthing mesh: { name = "endgame"; id = "O5ZE76L-..."; }'';
-    type = types.submodule {
-      options = {
-        name = mkOption { type = types.str; };
-        id = mkOption { type = types.str; };
-        # Empty means Syncthing's own "dynamic" default; apps/syncthing.nix
-        # leaves the key out of the device rather than writing an empty list.
-        addresses = mkOption {
-          type = types.listOf types.str;
-          default = [ ];
-        };
-      };
-    };
-  };
-
-  # Every host announces itself into the pool, from its settings.syncthing -
-  # declared by apps/syncthing.nix, whose producing half this is. Filtered here
-  # rather than downstream, so a host that opted out emits nothing at all and
-  # there is no disabled record travelling the pipe for a consumer to remember
-  # to drop. A host that has not opted out must set its id: the setting has no
-  # default, so a forgotten one is an eval error naming the option rather than
-  # a machine that quietly leaves the mesh.
-  den.aspects.fleet.syncthing-peer =
-    { host, ... }:
-    let
-      cfg = host.settings.syncthing;
-    in
-    lib.optionalAttrs cfg.enable {
-      syncthing-peer = [
-        {
-          inherit (host) name;
-          inherit (cfg) id;
-        }
-      ];
-    };
-
-  # The consuming half, included by the syncthing aspect so the pipe binds at
-  # the user scope where that aspect lands. Not on den.schema.user.includes,
-  # which would bind it for users that never run Syncthing.
-  #
-  # collectAll rather than collect: collect only reaches siblings under a shared
-  # parent, and the hosts are siblings of each other, not of a user.
-  #
-  # The predicate names 'host' and nothing else, and that is load-bearing even
-  # though the body ignores it - den reads the formal argument names to filter
-  # by entity kind. Simplifying it to (_: true), which every linter will offer,
-  # names no kinds and matches nothing, and the mesh silently empties. The
-  # deadnix exemption in flake/formatter.nix exists for this line.
-  den.policies.syncthing-mesh =
-    _:
-    let
-      inherit (den.lib.policy) pipe;
-    in
-    [
-      (pipe.from "syncthing-peer" (
-        [ (pipe.collectAll ({ host, ... }: true)) ]
-        ++ lib.mapAttrsToList (
-          name: peer:
-          pipe.append {
-            inherit name;
-            inherit (peer) id addresses;
-          }
-        ) config.fleet.externalPeers
-      ))
-    ];
-
   # The host's theme, handed down to every user who has none of their own. A
   # pipe with no stages is all it takes: naming the attribute in a host-scope
   # policy is what lets a user's empty pool fall back to the host's. A user who
   # emits a theme reads only their own - it replaces the host's rather than
   # joining it, so the session sees one entry either way.
   #
-  # The unused 'host' formal is what makes this a host-scope policy - den reads
-  # the argument names, as the syncthing-mesh note below explains.
+  # The unused 'host' formal is load-bearing: den reads a policy's argument
+  # names to decide which entities it runs for, so it is what makes this a
+  # host-scope policy. Simplifying it to _, which every linter will offer,
+  # names no kind and the policy never runs - every session silently loses its
+  # theme. The deadnix exemption in flake/formatter.nix exists for this line.
   den.policies.theme =
     { host, ... }:
     [ (den.lib.policy.pipe.from "theme" [ ]) ];
 
   den.schema.host.includes = [
     den.policies.theme
-
-    # A host that forgot to announce itself would drop out of every other
-    # machine's device list and quietly stop syncing, so the schema does it
-    # rather than each host naming it.
-    den.aspects.fleet.syncthing-peer
 
     # The attributes a user-scope aspect emits but a host-scope aspect reads:
     # system paths for impermanence and LAN ports for networking. Without this

@@ -151,7 +151,7 @@ happen to be mostly `includes`, so there is one concept to learn rather than two
 
 ### Den attributes: how anything crosses a scope
 
-An aspect says what it needs; something else decides how to apply it. All six attributes,
+An aspect says what it needs; something else decides how to apply it. All five attributes,
 and every policy that routes one, live in [den/attributes.nix](modules/den/attributes.nix).
 Each declares the type of one entry, so a wrong value fails at the aspect that emitted it:
 
@@ -173,23 +173,13 @@ firewall.tcp = [ 47984 47989 47990 48010 ];
 | `persistHome` | home-relative paths for `home.persistence`, read in the user's own scope |
 | `firewall` | LAN-only ports, accepted on the host's LAN interface from its LAN subnets |
 | `theme` | the base16 scheme and wallpaper, set by the host and read by Stylix at *both* scopes; a user with none of their own inherits the host's |
-| `syncthing-peer` | one device in the mesh, produced per host and consumed per user |
 | `terminal` | how to run a command in a terminal window, so no aspect names one |
 
 Note the trap: an attribute emitted from a **user-scope** aspect only reaches the host if
 the host takes it - here with den's `user-attributes` battery on `den.schema.host.includes`.
-Without that it is discarded silently, with no error. `syncthing` is included at user
-scope, so its firewall ports depend on exactly that. `persist` and `persistHome` are den's own names for the
-two halves ("Every aspect declares what it persists" in den's attribute recipes), so only
+Without that it is discarded silently, with no error. `persist` and `persistHome` are den's
+own names for the two halves ("Every aspect declares what it persists" in den's attribute recipes), so only
 `persist` needs exposing: `persistHome` is read where it is emitted.
-
-The Syncthing mesh is the same machinery at fleet scale, and is built without the aspect
-knowing the fleet exists: a producer on `den.schema.host.includes` makes every host
-announce its own id, a `pipe.collectAll` policy gathers all of them into the *user* scope,
-and [apps/syncthing.nix](modules/aspects/apps/syncthing.nix) reads the pool it is handed.
-Peers that aren't den hosts - the NAS - are appended to the same pipe from
-`fleet.externalPeers` in [den/hosts.nix](modules/den/hosts.nix), so they arrive
-indistinguishable from a fleet host.
 
 ### Users: where a person's things go
 
@@ -201,7 +191,7 @@ the rule:
 | --- | --- | --- |
 | A fact about a person | `den.users.<name>`, typed by [den/schema.nix](modules/den/schema.nix), in `users/<name>/default.nix` | email, SSH keys, age recipient, uid |
 | A per-user knob of a shared aspect | that aspect's `settings`, set as `den.users.<name>.settings.<aspect>` | `dev.userTools = true` |
-| A per-host knob | that aspect's `settings`, set in the [roster](modules/den/hosts.nix) | `syncthing.id`, `disko.device` |
+| A per-host knob | that aspect's `settings`, set in the [roster](modules/den/hosts.nix) | `gnome.xkbLayout`, `disko.device` |
 | One person's apps and taste | `den.aspects.<name>` in `users/<name>/default.nix` | includes, extra groups, the notes vault |
 | One person on one host | `den.aspects.<name>.provides.<host>` | none needed yet |
 | A host's defaults for everyone on it | `provides.to-users`, with taste at `lib.mkDefault` so a user can override it | [gnome](modules/aspects/desktop/gnome.nix)'s dconf |
@@ -233,11 +223,9 @@ from the roster.
 silent, because nothing errors when they happen. It reads every host and fails on:
 
 - a port open anywhere but the LAN interface, or a rule there without the subnet match;
-- a feature and its port disagreeing - sshd and 22, Sunshine and 47989, a user's
-  Syncthing and 22000 reaching the host through `user-attributes`;
+- a feature and its port disagreeing - sshd and 22, Sunshine and 47989;
 - a home-relative path in `environment.persistence`, or a user missing what the user-scope
   and host-to-user `persistHome` routes should have put in their home;
-- a user's Syncthing devices not being every announcing host plus `fleet.externalPeers`.
 
 It also forces each host's disko script, the only place that reads the disk path, and
 builds each `nftables.service`, which runs `nft --check` on its ruleset.
@@ -280,9 +268,9 @@ Things that are deliberate rather than missed, so you can judge whether they sui
 - **The LAN boundary is a source subnet, so it has one residual edge.** Every port an
   aspect asks for is accepted only on the host's LAN interface and only from its
   `settings.networking.lanSubnets` (nftables). On `flatmate` the interface is the Wi-Fi
-  adapter, so it is the subnet that keeps SSH and Syncthing closed on a cafe network - a
+  adapter, so it is the subnet that keeps SSH and Sunshine closed on a cafe network - a
   foreign network that happens to reuse the same subnet would still match. The subnets
-  are IPv4 only, so IPv6 mDNS and link-local Syncthing addresses from the LAN are refused;
+  are IPv4 only, so IPv6 mDNS and link-local addresses from the LAN are refused;
   IPv4 carries both.
 - **`trusted-users` includes `@wheel`, on a host that signs its own boot chain.** A trusted
   user can get arbitrary content into the store, and `endgame` is the machine that then
@@ -366,7 +354,7 @@ entry in the tree with it, without realising a single output. The host list is d
 
 ### Bootstrapping a host from scratch
 
-Six things have to be in place before `nix run .#deploy <name>` will produce a working
+Five things have to be in place before `nix run .#deploy <name>` will produce a working
 machine.
 
 1. **USB key material.** The USB mirrors the destination: whatever is under
@@ -399,18 +387,13 @@ machine.
    its entry, and `check-sops-config` fails while the committed file is out of date.
 3. **`modules/hosts/<name>/secrets.yaml`** with at least `users/<user>/password`.
    Evaluation interpolates this path from the hostname, so a missing file fails the build.
-4. **`syncthing/<name>/{key,cert,guiPassword}` in `modules/users/<user>/secrets.yaml`** - the
-   syncthing secrets are keyed by *host* but live in the *user* file
-   ([apps/syncthing.nix](modules/aspects/apps/syncthing.nix)). Miss these and the host
-   builds fine, then Home Manager activation fails on the new machine.
-5. **The roster entry** in [modules/den/hosts.nix](modules/den/hosts.nix): the system disk
+4. **The roster entry** in [modules/den/hosts.nix](modules/den/hosts.nix): the system disk
    and swap size under `settings.disko` (a stable `/dev/disk/by-id/` path), the LAN
    interface name from `ip -br link` and the LAN's subnets under `settings.networking`, the
-   Syncthing device id and folder under `settings.syncthing`, the age recipient from
-   step 2 under `settings.sops`, and `x86_64Level` if the CPU goes past x86-64-v1 (check
+   age recipient from step 2 under `settings.sops`, and `x86_64Level` if the CPU goes past x86-64-v1 (check
    with `/lib64/ld-linux-x86-64.so.2 --help | grep supported`). That one fact picks the
    Proton-CachyOS build and is what the Zen 4 kernel guard checks.
-6. **`modules/hosts/<name>/`** with a `default.nix` listing the aspects it takes and a
+5. **`modules/hosts/<name>/`** with a `default.nix` listing the aspects it takes and a
    `_hardware.nix` from `nixos-generate-config`.
 
 Then boot the target from a NixOS installer ISO, set a password for the `nixos` user so
@@ -440,7 +423,7 @@ no shared aspect changes. In order:
    and their own file gets a rule.
 5. **Their secrets.** `users/<name>/password` (a `mkpasswd` hash) in each of those hosts'
    `modules/hosts/<host>/secrets.yaml`, and a `modules/users/<name>/secrets.yaml` for
-   their own - with `syncthing/<host>/{key,cert,guiPassword}` if they include Syncthing.
+   their own.
 6. **`nix run .#secrets-updatekeys`**, then `nix flake check` and a rebuild.
 
 They get the host's theme, gnome's defaults and the machine half of every role without
