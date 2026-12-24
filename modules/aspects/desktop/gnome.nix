@@ -95,11 +95,14 @@
           ];
         };
 
-        dconf.settings = {
+        # The machine's defaults for whoever logs in, not one person's taste, so
+        # every key is mkDefault: a user aspect sets the same key plainly and
+        # wins, with no mkForce and no conflict.
+        dconf.settings = lib.mapAttrs (_: lib.mapAttrs (_: lib.mkDefault)) {
           # Don't try to suspend while on AC.
           "org/gnome/settings-daemon/plugins/power".sleep-inactive-ac-type = "nothing";
           # No color-scheme here: Stylix writes that key from stylix.polarity,
-          # and neither side uses mkDefault, so setting it too is a conflict.
+          # so a user changes it through the theme attribute, not dconf.
           "org/gnome/desktop/interface" = {
             show-battery-percentage = true;
             enable-hot-corners = true;

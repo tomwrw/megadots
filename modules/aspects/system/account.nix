@@ -28,13 +28,18 @@
         # den's user class puts these straight onto users.users.<userName>.
         # osConfig is the host's NixOS config; this module's own config is the
         # user class.
+        #
+        # uid is left out, not set under mkIf, when the user has none: den's
+        # user class is its own module eval, and an mkIf false there leaves an
+        # option with no value that throws as soon as NixOS reads it. Leaving
+        # the key out lets NixOS allocate one.
         user =
           { osConfig, ... }:
           {
-            uid = lib.mkIf (user.uid != null) user.uid;
             hashedPasswordFile = osConfig.sops.secrets."users/${user.name}/password".path;
             openssh.authorizedKeys.keys = lib.attrValues user.sshKeys;
-          };
+          }
+          // lib.optionalAttrs (user.uid != null) { inherit (user) uid; };
       }
     )
   ];

@@ -148,11 +148,10 @@
               private_browsing = true;
             };
           in
+          # No password manager here: that is a choice of service, so it comes
+          # with the service's own aspect - apps/proton-suite.nix adds Proton
+          # Pass when both are included.
           [
-            {
-              package = proton-pass;
-              settings = pinned;
-            }
             {
               package = multi-account-containers;
               settings = pinned;
