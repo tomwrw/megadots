@@ -151,7 +151,7 @@ happen to be mostly `includes`, so there is one concept to learn rather than two
 
 ### Den attributes: how anything crosses a scope
 
-An aspect says what it needs; something else decides how to apply it. All five attributes,
+An aspect says what it needs; something else decides how to apply it. All four attributes,
 and every policy that routes one, live in [den/attributes.nix](modules/den/attributes.nix).
 Each declares the type of one entry, so a wrong value fails at the aspect that emitted it:
 
@@ -173,7 +173,6 @@ firewall.tcp = [ 47984 47989 47990 48010 ];
 | `persistHome` | home-relative paths for `home.persistence`, read in the user's own scope |
 | `firewall` | LAN-only ports, accepted on the host's LAN interface from its LAN subnets |
 | `theme` | the base16 scheme and wallpaper, set by the host and read by Stylix at *both* scopes; a user with none of their own inherits the host's |
-| `terminal` | how to run a command in a terminal window, so no aspect names one |
 
 Note the trap: `persist` and `firewall` are read at host scope, so only a **host-scope**
 aspect - a role, a host, or something they include - may emit them. Emitted from a

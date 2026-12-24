@@ -119,27 +119,6 @@ in
     };
   };
 
-  # The terminal to run a terminal program in, stated once by whichever terminal
-  # aspect is installed and read by anything that needs to open a window around
-  # a command - apps/neovim.nix, for its desktop entry.
-  #
-  # It carries a function of pkgs rather than a package, because "run this
-  # command" is not spelled the same way twice: ghostty and alacritty take
-  # "-e cmd", wezterm takes "start -- cmd", kitty takes the command bare. The
-  # flag belongs with the terminal that understands it, not with every consumer.
-  # Applied by the consumer inside a class block, where pkgs exists - the same
-  # trick desktop/stylix.nix uses for its font set.
-  #
-  # Nothing here says which terminal. Swapping ghostty for alacritty is emitting
-  # this attribute from the new aspect and removing the old one from
-  # users/tomwrw; no consumer changes.
-  den.attributes.terminal = {
-    description = ''How to run a command in a terminal window: { exec = pkgs: "\''${terminal} -e"; }'';
-    type = types.submodule {
-      options.exec = mkOption { type = types.functionTo types.str; };
-    };
-  };
-
   # The host's theme, handed down to every user who has none of their own. A
   # pipe with no stages is all it takes: naming the attribute in a host-scope
   # policy is what lets a user's empty pool fall back to the host's. A user who

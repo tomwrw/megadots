@@ -1,11 +1,5 @@
 _: {
   # direnv, so entering a project directory loads its environment.
-  #
-  # This exists because apps/neovim.nix turned on nvf's direnv plugin, which is
-  # only the direnv.vim wrapper - it shells out to a direnv binary that nothing
-  # here installed, so every file opened printed "no direnv executable found".
-  # Anything else looking for it, VSCodium included, failed the same way for the
-  # same reason.
   den.aspects.direnv = {
     # The allow list, and the only state direnv keeps. It writes one file per
     # approved .envrc under $XDG_DATA_HOME/direnv/allow - verified against
