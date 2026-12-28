@@ -1,4 +1,4 @@
-{ inputs, ... }:
+{ inputs, lib, ... }:
 let
   # GNOME's own defaults, so a themed desktop still looks like the desktop it
   # is. Shared by both halves below so the session and the machine underneath it
@@ -56,19 +56,17 @@ let
     size = 24;
   };
 
-  # One entry per scope is the only sane state: empty means nothing emitted the
-  # attribute, more than one means two aspects are claiming the look and the
-  # winner would be whichever den collected first. A user who sets their own
-  # theme still holds one entry - their own replaces the host's rather than
-  # joining it (den/attributes.nix, den.policies.theme).
-  pick = lib: theme: if theme == [ ] then null else lib.head theme;
-
-  guard = lib: theme: [
-    {
-      assertion = lib.length theme == 1;
-      message = "desktop.stylix: the theme attribute pool holds ${toString (lib.length theme)} entries, not one. The host's is set by roles/workstation.nix; a user may set their own in modules/users/<user>.";
-    }
-  ];
+  # What both halves set from the host's settings.stylix. One function so the
+  # session and the machine underneath it cannot drift.
+  look = pkgs: cfg: {
+    enable = true;
+    autoEnable = true;
+    base16Scheme = "${pkgs.base16-schemes}/share/themes/${cfg.scheme}.yaml";
+    image = cfg.wallpaper;
+    inherit (cfg) polarity;
+    fonts = fonts pkgs;
+    cursor = cursor pkgs;
+  };
 in
 {
   # Only the inputs this flake already has. Not 'systems', which is not a
@@ -82,108 +80,88 @@ in
   };
 
   # Theming at both scopes: the machine - GDM, the TTY palette, plymouth - and
-  # every user's session on it. Which scheme and which wallpaper come from the
-  # theme attribute; this file owns the wiring and none of the taste.
-  #
-  # The host owns the look. The machine half below reads the host's own theme,
-  # so the greeter is the same whoever logs in. Each session reads its user's
-  # pool: a user with no theme of their own inherits the host's, one who sets
-  # it changes their session and nothing else.
+  # every user's session on it. The look is the host's: which scheme and which
+  # wallpaper are settings.stylix in the roster, and every session on the
+  # machine wears the same one. This file owns the wiring.
   #
   # The session half reaches every user through provides.to-users, so a user
   # does not include this aspect - being on a host that takes it is enough.
-  den.aspects.stylix.provides.to-users.homeManager =
-    {
-      lib,
-      pkgs,
-      theme,
-      ...
-    }:
-    let
-      chosen = pick lib theme;
-    in
-    {
-      imports = [ inputs.stylix.homeModules.stylix ];
-
-      config = lib.mkMerge [
-        { assertions = guard lib theme; }
-
-        (lib.mkIf (chosen != null) {
-          stylix = {
-            enable = true;
-            autoEnable = true;
-            # Home Manager borrows the host's pkgs through useGlobalPkgs, so an
-            # overlay here rebuilds packages the system already has.
-            overlays.enable = false;
-            base16Scheme = "${pkgs.base16-schemes}/share/themes/${chosen.scheme}.yaml";
-            image = chosen.wallpaper;
-            inherit (chosen) polarity;
-            fonts = fonts pkgs;
-            cursor = cursor pkgs;
-            targets = {
-              firefox = {
-                firefoxGnomeTheme.enable = true;
-                profileNames = [ "default" ];
-              };
-              # No obsidian.vaultNames here: Stylix needs the vault's absolute
-              # path, and where the notes live is set with the rest of the
-              # personal choices in the user's own aspect.
-              qt.enable = false;
-              # Nothing here runs river. autoEnable turns the target on anyway,
-              # and it writes wayland.windowManager.river.settings - an option
-              # Home Manager has renamed, so every eval warned about a window
-              # manager no host uses.
-              river.enable = false;
-            };
-          };
-        })
-      ];
-    };
-
-  # The machine half, at host scope, so it reads the host's pool. The guard is
-  # repeated here so a host that takes stylix without a theme is an error rather
-  # than an unthemed machine.
   #
-  # homeManagerIntegration.autoImport is off, and has to be. Left on, Stylix
-  # pushes its own Home Manager module into home-manager.sharedModules while the
-  # block above imports the same module through den; the module system keys the
-  # two differently, evaluates both, and eval dies on 'stylix.base16' being
-  # read-only and set twice. Turning it off also drops followSystem, which is no
-  # loss: both halves read one attribute and set the same values.
-  den.aspects.stylix.nixos =
-    {
-      lib,
-      pkgs,
-      theme,
-      ...
-    }:
-    let
-      chosen = pick lib theme;
-    in
-    {
-      imports = [ inputs.stylix.nixosModules.stylix ];
-
-      config = lib.mkMerge [
-        { assertions = guard lib theme; }
-
-        (lib.mkIf (chosen != null) {
-          stylix = {
-            enable = true;
-            autoEnable = true;
-            homeManagerIntegration.autoImport = false;
-            base16Scheme = "${pkgs.base16-schemes}/share/themes/${chosen.scheme}.yaml";
-            image = chosen.wallpaper;
-            inherit (chosen) polarity;
-            fonts = fonts pkgs;
-            cursor = cursor pkgs;
-            # Off for the same reason as the session half, and it has to be said
-            # twice because targets are per scope. autoEnable turns it on at
-            # system level and costs +44 MiB of Qt5 platform theme (qtbase 5.15,
-            # adwaita-qt, qgnomeplatform) to theme applications neither host
-            # installs.
-            targets.qt.enable = false;
-          };
-        })
-      ];
+  # A static attrset with the class blocks taking host: a whole-aspect function
+  # would hide the settings below from den's generator.
+  den.aspects.stylix = {
+    settings = {
+      scheme = lib.mkOption {
+        type = lib.types.str;
+        default = "rose-pine-moon";
+        description = "A base16-schemes theme name.";
+        example = "gruvbox-dark-hard";
+      };
+      wallpaper = lib.mkOption {
+        type = lib.types.path;
+        default = ../../../assets/wallpaper/samuri.jpg;
+        description = "The wallpaper, which Stylix also reads the palette's accents against.";
+      };
+      polarity = lib.mkOption {
+        type = lib.types.enum [
+          "dark"
+          "light"
+        ];
+        default = "dark";
+        description = "Whether the theme is dark or light. GNOME's color-scheme follows it.";
+      };
     };
+
+    provides.to-users.homeManager =
+      { host, pkgs, ... }:
+      {
+        imports = [ inputs.stylix.homeModules.stylix ];
+
+        stylix = look pkgs host.settings.stylix // {
+          # Home Manager borrows the host's pkgs through useGlobalPkgs, so an
+          # overlay here rebuilds packages the system already has.
+          overlays.enable = false;
+          targets = {
+            firefox = {
+              firefoxGnomeTheme.enable = true;
+              profileNames = [ "default" ];
+            };
+            # No obsidian.vaultNames here: Stylix needs the vault's absolute
+            # path, and where the notes live is set with the rest of the
+            # personal choices in the user's own aspect.
+            qt.enable = false;
+            # Nothing here runs river. autoEnable turns the target on anyway,
+            # and it writes wayland.windowManager.river.settings - an option
+            # Home Manager has renamed, so every eval warned about a window
+            # manager no host uses.
+            river.enable = false;
+          };
+        };
+      };
+
+    # The machine half, at host scope.
+    #
+    # homeManagerIntegration.autoImport is off, and has to be. Left on, Stylix
+    # pushes its own Home Manager module into home-manager.sharedModules while
+    # the block above imports the same module through den; the module system
+    # keys the two differently, evaluates both, and eval dies on 'stylix.base16'
+    # being read-only and set twice. Turning it off also drops followSystem,
+    # which is no loss: both halves read the same settings and set the same
+    # values.
+    nixos =
+      { host, pkgs, ... }:
+      {
+        imports = [ inputs.stylix.nixosModules.stylix ];
+
+        stylix = look pkgs host.settings.stylix // {
+          homeManagerIntegration.autoImport = false;
+          # Off for the same reason as the session half, and it has to be said
+          # twice because targets are per scope. autoEnable turns it on at
+          # system level and costs +44 MiB of Qt5 platform theme (qtbase 5.15,
+          # adwaita-qt, qgnomeplatform) to theme applications neither host
+          # installs.
+          targets.qt.enable = false;
+        };
+      };
+  };
 }

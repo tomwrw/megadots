@@ -22,15 +22,6 @@
       den.aspects.stylix
     ];
 
-    # The fleet's look, owned by the machine rather than by whoever logs in
-    # first: GDM, the TTY and plymouth wear it, and so does every session whose
-    # user sets no theme of their own. desktop/stylix.nix owns the wiring; this
-    # is the only place that says which scheme and which picture.
-    theme = {
-      scheme = "rose-pine-moon";
-      wallpaper = ../../../assets/wallpaper/samuri.jpg;
-    };
-
     # The black-screen half of the note above, caught at eval. Every desktop
     # aspect brings its display manager, so a workstation without one has no
     # desktop on the host.

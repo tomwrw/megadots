@@ -33,8 +33,8 @@ I'm not a developer. I'm a tinkerer with a consultancy job in a technical field 
 - :floppy_disk: **Disko** for declarative disk partitioning.
 - :anger: **CachyOS kernel** for a gaming optimised kernel (opt-in per host).
 - :art: **Stylix** for consistent base16 theming at both scopes - the login screen, TTY
-  and plymouth as well as every user's session - driven by the host's `theme` Den attribute,
-  which a user can override for their own session.
+  and plymouth as well as every user's session - one look per machine, set as the host's
+  `settings.stylix` in the roster.
 - :rocket: **nixos-anywhere** for bare metal remote deployment.
 
 ## The hosts
@@ -73,8 +73,8 @@ almost everything in this repo:
   [gnome](modules/aspects/desktop/gnome.nix) hands its dconf settings down with
   `to-users`; a user aspect's `nixos` block stays with the user (den #694), so
   [ssh](modules/aspects/apps/ssh.nix) sends its one system setting up with `to-hosts`.
-- **Den attribute** + **policy** - an attribute is named data an aspect emits, with a type
-  den checks every value against; a policy routes it. All of both live in
+- **Den attribute** - named data an aspect emits, with a type den checks every value
+  against, and one consumer that turns it into config. All of them live in
   [den/attributes.nix](modules/den/attributes.nix).
 - **settings** - a value an aspect needs that differs per machine or per person. The
   aspect declares it with a type and a default where one makes sense -
@@ -96,7 +96,7 @@ The shortest path through the repo, in reading order:
    that is all `includes`.
 5. [aspects/system/networking.nix](modules/aspects/system/networking.nix) - a real aspect, and
    the single consumer of the firewall attribute.
-6. [den/attributes.nix](modules/den/attributes.nix) - every channel that crosses a scope.
+6. [den/attributes.nix](modules/den/attributes.nix) - every channel an aspect emits into.
 7. [users/tomwrw/default.nix](modules/users/tomwrw/default.nix) - a person: facts in
    `den.users`, choices in `den.aspects`, and nothing that builds an account.
 
@@ -151,8 +151,8 @@ happen to be mostly `includes`, so there is one concept to learn rather than two
 
 ### Den attributes: how anything crosses a scope
 
-An aspect says what it needs; something else decides how to apply it. All four attributes,
-and every policy that routes one, live in [den/attributes.nix](modules/den/attributes.nix).
+An aspect says what it needs; something else decides how to apply it. All three attributes
+live in [den/attributes.nix](modules/den/attributes.nix).
 Each declares the type of one entry, so a wrong value fails at the aspect that emitted it:
 
 ```text
@@ -172,7 +172,6 @@ firewall.tcp = [ 47984 47989 47990 48010 ];
 | `persist` | system paths for `environment.persistence` |
 | `persistHome` | home-relative paths for `home.persistence`, read in the user's own scope |
 | `firewall` | LAN-only ports, accepted on the host's LAN interface from its LAN subnets |
-| `theme` | the base16 scheme and wallpaper, set by the host and read by Stylix at *both* scopes; a user with none of their own inherits the host's |
 
 Note the trap: `persist` and `firewall` are read at host scope, so only a **host-scope**
 aspect - a role, a host, or something they include - may emit them. Emitted from a
@@ -197,7 +196,7 @@ the rule:
 | One person's apps and taste | `den.aspects.<name>` in `users/<name>/default.nix` | includes, extra groups, the notes vault |
 | One person on one host | `den.aspects.<name>.provides.<host>` | none needed yet |
 | A host's defaults for everyone on it | `provides.to-users`, with taste at `lib.mkDefault` so a user can override it | [gnome](modules/aspects/desktop/gnome.nix)'s dconf |
-| The machine's look | the `theme` attribute at host scope, in [roles/workstation.nix](modules/aspects/roles/workstation.nix); a user's own `theme` changes their session only | rose-pine-moon |
+| The machine's look | [stylix](modules/aspects/desktop/stylix.nix)'s `settings`, set in the roster; every session on the machine wears it | `stylix.scheme`, rose-pine-moon unless set |
 
 Three things follow from it:
 
@@ -261,7 +260,7 @@ security trade-offs:
 Things that are deliberate rather than missed, so you can judge whether they suit you:
 
 - **Stylix's own Home Manager auto-import is switched off.** Stylix is applied at both
-  scopes, each half reading the `theme` attribute of its own scope. Leaving
+  scopes, both halves reading the host's `settings.stylix`. Leaving
   `homeManagerIntegration.autoImport` at its default has Stylix push its Home Manager
   module into `home-manager.sharedModules` as well; the module system keys that
   differently from den's import, evaluates it twice, and dies on `stylix.base16` being
@@ -425,9 +424,8 @@ no shared aspect changes. In order:
    `modules/hosts/<host>/secrets.yaml`. There are no per-user secrets files.
 6. **`nix run .#secrets-updatekeys`**, then `nix flake check` and a rebuild.
 
-They get the host's theme, gnome's defaults and the machine half of every role without
-asking for any of it; anything of their own overrides the first two for their session
-only.
+They get the host's look, gnome's defaults and the machine half of every role without
+asking for any of it; their own dconf settings override gnome's for their session only.
 
 One thing to know before step 4: a host's secrets file is encrypted to every user on that
 host, so each of them can read the whole file - every user's password hash on it
@@ -439,8 +437,8 @@ host's secrets, keep them out of those files and give their password another rou
 Fork it, then: replace `modules/users/` and `modules/hosts/` with your own, empty the
 roster in `modules/den/hosts.nix`, put your own age recipients in (`fleet.sops.recovery` and
 each host's `settings.sops.recipient` there, each user's `ageRecipient` in their
-`den.users` entry) and run `nix run .#write-sops-config`, set your own `theme` in
-[roles/workstation.nix](modules/aspects/roles/workstation.nix), and
+`den.users` entry) and run `nix run .#write-sops-config`, set your own look as
+`settings.stylix` in the roster, and
 replace `assets/` (the wallpapers are not covered by this repo's licence - see
 [LICENSE](LICENSE)). The parts worth keeping are `modules/aspects/` and `modules/den/` -
 no aspect names a host or a user, and what differs per machine is a setting in the

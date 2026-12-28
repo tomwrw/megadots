@@ -1,8 +1,4 @@
-{
-  den,
-  lib,
-  ...
-}:
+{ lib, ... }:
 let
   inherit (lib) mkOption types;
 
@@ -22,10 +18,10 @@ let
   };
 in
 {
-  # Every Den attribute this config has, and everything that routes one. An
-  # attribute is named data an aspect emits without knowing who reads it; a
-  # policy decides where the data travels. One file, so there is never a second
-  # place to look.
+  # Every Den attribute this config has. An attribute is named data an aspect
+  # emits without knowing who reads it; its one consumer decides what the data
+  # becomes. One file, so there is never a second place to look. None needs a
+  # policy: each is read in the scope it is emitted in.
   #
   # Each declares the type of one entry, so den checks every value as it is
   # emitted and fills in the defaults. A wrong value fails at the aspect that
@@ -95,44 +91,4 @@ in
       };
     };
   };
-
-  # The look, read at both scopes: desktop.stylix themes the machine and every
-  # session on it. The host states it (roles/workstation.nix); a user may state
-  # their own, which then themes their session and nothing else.
-  den.attributes.theme = {
-    description = ''The look: { scheme = "rose-pine-moon"; wallpaper = ./snake.png; }, optionally polarity'';
-    type = types.submodule {
-      options = {
-        scheme = mkOption {
-          type = types.str;
-          description = "A base16-schemes theme name.";
-        };
-        wallpaper = mkOption { type = types.path; };
-        polarity = mkOption {
-          type = types.enum [
-            "dark"
-            "light"
-          ];
-          default = "dark";
-        };
-      };
-    };
-  };
-
-  # The host's theme, handed down to every user who has none of their own. A
-  # pipe with no stages is all it takes: naming the attribute in a host-scope
-  # policy is what lets a user's empty pool fall back to the host's. A user who
-  # emits a theme reads only their own - it replaces the host's rather than
-  # joining it, so the session sees one entry either way.
-  #
-  # The unused 'host' formal is load-bearing: den reads a policy's argument
-  # names to decide which entities it runs for, so it is what makes this a
-  # host-scope policy. Simplifying it to _, which every linter will offer,
-  # names no kind and the policy never runs - every session silently loses its
-  # theme. The deadnix exemption in flake/formatter.nix exists for this line.
-  den.policies.theme =
-    { host, ... }:
-    [ (den.lib.policy.pipe.from "theme" [ ]) ];
-
-  den.schema.host.includes = [ den.policies.theme ];
 }

@@ -49,9 +49,8 @@
       # Keys
       den.aspects.ssh
 
-      # Desktop and browser. No stylix: the look is the host's
-      # (roles/workstation.nix), and setting theme here would change only my
-      # session.
+      # Desktop and browser. No stylix: the look is the host's, set as
+      # settings.stylix in the roster.
       den.aspects.firefox
 
       # Development

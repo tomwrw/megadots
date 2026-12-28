@@ -102,7 +102,7 @@
           # Don't try to suspend while on AC.
           "org/gnome/settings-daemon/plugins/power".sleep-inactive-ac-type = "nothing";
           # No color-scheme here: Stylix writes that key from stylix.polarity,
-          # so a user changes it through the theme attribute, not dconf.
+          # so it follows the host's settings.stylix.polarity, not dconf.
           "org/gnome/desktop/interface" = {
             show-battery-percentage = true;
             enable-hot-corners = true;
