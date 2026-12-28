@@ -300,13 +300,29 @@ in
 
       # Left interactive on purpose. This is exactly the moment to look at the
       # per-recipient diff sops prints before it re-encrypts anything.
+      #
+      # Over the roster, not a glob, like every other task: a host whose file is
+      # missing is an error before anything is rekeyed, not a host quietly
+      # skipped, and a stray directory under modules/hosts is never touched.
       secrets-updatekeys = task {
         name = "secrets-updatekeys";
-        description = "Re-sync sops recipients on every secrets file against .sops.yaml.";
+        description = "Re-sync sops recipients on every host's secrets file against .sops.yaml.";
         runtimeInputs = [ pkgs.sops ];
         text = ''
-          for f in modules/hosts/*/secrets.yaml; do
-            sops updatekeys "$f"
+          ${requireFlake}
+          missing=""
+          for h in ${hostList}; do
+            if [ ! -f "modules/hosts/$h/secrets.yaml" ]; then
+              missing="$missing $h"
+            fi
+          done
+          if [ -n "$missing" ]; then
+            echo "no modules/hosts/<host>/secrets.yaml for:$missing" >&2
+            echo "create it with sops before rekeying" >&2
+            exit 1
+          fi
+          for h in ${hostList}; do
+            sops updatekeys "modules/hosts/$h/secrets.yaml"
           done
         '';
       };
