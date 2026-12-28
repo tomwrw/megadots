@@ -127,7 +127,7 @@
         ];
 
         # Where this checkout lives, for apps/nh.nix: exports NH_OS_FLAKE, which
-        # is what lets the nix aliases in system/nix.nix and nfmt/nopt reach this
+        # is what lets the n* aliases and nfmt/nopt there reach this
         # repo from any directory. The mutable checkout, deliberately - not
         # inputs.self, which evaluates to a /nix/store path that nix flake
         # update cannot write a lock file into. Same homeDirectory-relative

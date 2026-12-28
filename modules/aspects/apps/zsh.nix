@@ -13,8 +13,8 @@ _: {
   # it was dropped whole, with no error.
   #
   # No aliases here at all now. They are filed with the tool they drive:
-  # system/nix.nix for the nix set, which is host scope and can name the machine
-  # it rebuilds, apps/git.nix for git, and apps/shell.nix for the rest.
+  # apps/nh.nix for the nix set, which can name the machine it rebuilds,
+  # apps/git.nix for git, and apps/shell.nix for the rest.
   den.aspects.shell.provides.zsh = {
     # Shell history is the one thing here zsh writes at runtime; everything else
     # is rewritten on activation.

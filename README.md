@@ -339,7 +339,7 @@ valid hosts: endgame flatmate
 
 These run from the checkout and can drive either host. For operating on the
 machine you are sitting at, from any directory, use the `n*` aliases in
-[system/nix.nix](modules/aspects/system/nix.nix) - `nr`, `nb`, `nd`, `nu`, `ncheck`,
+[apps/nh.nix](modules/aspects/apps/nh.nix) - `nr`, `nb`, `nd`, `nu`, `ncheck`,
 `nfmt`, `nclean`.
 
 There is no wrapper for the things nix already does. `nix flake check` builds
