@@ -63,6 +63,14 @@
         ]
         ++ lib.concatMap (e: e.files) persist;
       };
+
+      # /var/log is persisted above and journald was unbounded, so each
+      # machine-id ever booted left its journal behind: 1.2 GiB across ~60
+      # directories before the machine-id fix. journald only vacuums its own
+      # machine-id directory, so the cap keeps *this* one honest; the stale
+      # siblings are a one-off 'rm' by hand, not something to automate against
+      # /var/log.
+      services.journald.settings.Journal.SystemMaxUse = "512M";
     };
 
   # The user-scope half. It hangs off the host's inclusion of this aspect rather
