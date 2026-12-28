@@ -458,6 +458,12 @@ impermanence collects into it, and ephemeral-btrfs, sops (its age key), openssh 
 keys), gnome (`monitors.xml`) and the deploy task read it for the files they need before
 or outside impermanence's bind mounts.
 
+One place does name hosts: the negative controls in
+[flake/checks.nix](modules/flake/checks.nix). They break endgame and flatmate on purpose
+(`controlTargets` and the controls after it), so a fork has to rewrite them for its own
+hosts. Until it does, `check-controls` fails and names the hosts it can't find. It does not
+pass with nothing tested.
+
 ## Community
 
 I learn by doing. None of this would be possible without the copious amounts of developers and repos that share their content freely for others like me to dissect and study. There are many, but to name a few - shout outs go to:
