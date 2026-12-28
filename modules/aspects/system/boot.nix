@@ -12,10 +12,10 @@
     nixos.boot.loader = {
       efi.canTouchEfiVariables = true;
 
-      # One second, not the five nixpkgs defaults to. Every boot waited the
-      # full five. The menu is still there: hold a key while the firmware
-      # hands over. Not 0 - that hides the menu entirely and a rollback
-      # becomes a fumble for the right key at the right instant.
+      # Ten seconds, not the five nixpkgs defaults to: long enough to pick an
+      # older generation without racing the countdown. Not 0 - that hides the
+      # menu entirely and a rollback becomes a fumble for the right key at the
+      # right instant.
       timeout = 10;
 
       # The ESP is 1G and every generation is a whole UKI, so without a limit it
