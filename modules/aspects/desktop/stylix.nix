@@ -80,9 +80,10 @@ in
   };
 
   # Theming at both scopes: the machine - GDM, the TTY palette, plymouth - and
-  # every user's session on it. The look is the host's: which scheme and which
-  # wallpaper are settings.stylix in the roster, and every session on the
-  # machine wears the same one. This file owns the wiring.
+  # every user's session on it. The look is the host's: scheme, wallpaper and
+  # polarity are the settings below, whose defaults every host takes unless
+  # the roster sets settings.stylix for it, and every session on the machine
+  # wears the same one. This file owns the wiring.
   #
   # The session half reaches every user through provides.to-users, so a user
   # does not include this aspect - being on a host that takes it is enough.

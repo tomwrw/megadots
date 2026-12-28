@@ -33,8 +33,8 @@ I'm not a developer. I'm a tinkerer with a consultancy job in a technical field 
 - :floppy_disk: **Disko** for declarative disk partitioning.
 - :anger: **CachyOS kernel** for a gaming optimised kernel (opt-in per host).
 - :art: **Stylix** for consistent base16 theming at both scopes - the login screen, TTY
-  and plymouth as well as every user's session - one look per machine, set as the host's
-  `settings.stylix` in the roster.
+  and plymouth as well as every user's session - one look per machine, the host's
+  `settings.stylix` (rose-pine-moon unless the roster sets another).
 - :rocket: **nixos-anywhere** for bare metal remote deployment.
 
 ## The hosts
@@ -198,7 +198,7 @@ the rule:
 | One person's apps and taste | `den.aspects.<name>` in `users/<name>/default.nix` | includes, extra groups, the notes vault |
 | One person on one host | `den.aspects.<name>.provides.<host>` | none needed yet |
 | A host's defaults for everyone on it | `provides.to-users`, with taste at `lib.mkDefault` so a user can override it | [gnome](modules/aspects/desktop/gnome.nix)'s dconf |
-| The machine's look | [stylix](modules/aspects/desktop/stylix.nix)'s `settings`, set in the roster; every session on the machine wears it | `stylix.scheme`, rose-pine-moon unless set |
+| The machine's look | [stylix](modules/aspects/desktop/stylix.nix)'s `settings`, defaulted in the aspect and overridden per host in the roster; every session on the machine wears it | `stylix.scheme`, rose-pine-moon unless set |
 
 Three things follow from it:
 

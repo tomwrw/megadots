@@ -49,8 +49,8 @@
       # Keys
       den.aspects.ssh
 
-      # Desktop and browser. No stylix: the look is the host's, set as
-      # settings.stylix in the roster.
+      # Desktop and browser. No stylix: the look is the host's
+      # settings.stylix (desktop/stylix.nix).
       den.aspects.firefox
 
       # Development
