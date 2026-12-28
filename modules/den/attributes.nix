@@ -52,11 +52,10 @@ in
   #
   # Both persist and the firewall attribute below are read at host scope, so
   # only a host-scope aspect may emit them - a role, a host, or anything those
-  # include. From a user-scope aspect they stay in the user's pool and are
-  # dropped with no error; persistHome is the one a user aspect can emit. If a
-  # user aspect ever needs a system path or a port, add
-  # den.batteries.user-attributes { attributes = [ "persist" "firewall" ]; }
-  # to den.schema.host.includes below - den's own battery for exactly this.
+  # include. From a user-scope aspect they would stay in the user's pool, where
+  # nothing reads them; the guard at the end of this file makes that an eval
+  # error instead of a silent drop. persistHome is the one a user aspect can
+  # emit.
   den.attributes.persist = {
     description = "System paths that survive the rollback: { directories, files }";
     type = paths;
@@ -91,4 +90,31 @@ in
       };
     };
   };
+
+  # The guard for the host-scope rule above. A user scope's pool holds only what
+  # that user's own aspects emitted - nothing routes a host's entries down - so
+  # any persist or firewall entry in it is one nothing will ever read. Asserted
+  # rather than routed: the fix is to move the emission, not to carry it.
+  #
+  # A function of host and user with a name built from both, the pattern
+  # system/account.nix uses, so it runs once per user rather than for the
+  # first user only.
+  den.schema.user.includes = [
+    (
+      { host, user, ... }:
+      {
+        name = "attribute-scope-guard(${user.userName}@${host.name})";
+        homeManager =
+          { persist, firewall, ... }:
+          {
+            assertions = [
+              {
+                assertion = persist == [ ] && firewall == [ ];
+                message = "den attributes: an aspect in ${user.userName}'s user scope on ${host.name} emits persist (${toString (map builtins.toJSON persist)}) or firewall (${toString (map builtins.toJSON firewall)}). Both are read at host scope only, so these would be dropped. Emit them from a host-scope aspect (a role, a host, or something they include), or add den.batteries.user-attributes to den.schema.host.includes.";
+              }
+            ];
+          };
+      }
+    )
+  ];
 }

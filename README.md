@@ -173,11 +173,13 @@ firewall.tcp = [ 47984 47989 47990 48010 ];
 | `persistHome` | home-relative paths for `home.persistence`, read in the user's own scope |
 | `firewall` | LAN-only ports, accepted on the host's LAN interface from its LAN subnets |
 
-Note the trap: `persist` and `firewall` are read at host scope, so only a **host-scope**
-aspect - a role, a host, or something they include - may emit them. Emitted from a
-user-scope aspect they stay in the user's pool and are discarded silently, with no error;
-den's `user-attributes` battery on `den.schema.host.includes` is the fix if a user aspect
-ever needs one, and nothing here does today. `persist` and `persistHome` are den's own
+One rule to know: `persist` and `firewall` are read at host scope, so only a
+**host-scope** aspect - a role, a host, or something they include - may emit them.
+Emitted from a user-scope aspect they would stay in the user's pool, where nothing reads
+them, so a guard at the end of `den/attributes.nix` makes that an eval error naming the
+user, the host and the entries. Den's `user-attributes` battery on
+`den.schema.host.includes` is the fix if a user aspect ever needs one, and nothing here
+does today. `persist` and `persistHome` are den's own
 names for the two halves ("Every aspect declares what it persists" in den's attribute
 recipes): `persistHome` is read in the user scope it is emitted in, so any aspect can use
 it.
