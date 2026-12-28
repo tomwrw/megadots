@@ -413,7 +413,8 @@ no shared aspect changes. In order:
    [users/tomwrw/default.nix](modules/users/tomwrw/default.nix):
    - `den.users.<name>` - the facts: `email`, `ageRecipient`, `sshKeys`, a pinned `uid` if
      deploy will seed their home, and `settings` for any role user half they want, such as
-     `dev.userTools = true`. `fullName` defaults to the login name.
+     `dev.userTools = true`, plus `git.signingKey` if the key they sign with is not
+     `.ssh/id_ed25519`. `fullName` defaults to the login name.
    - `den.aspects.<name>` - what they use: `includes` for their apps, and
      `user.extraGroups`. Leave out `den.batteries.primary-user` unless they are an
      administrator: it is what adds `wheel`.
