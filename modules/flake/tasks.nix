@@ -106,6 +106,69 @@ let
     ) hosts}
     esac
   '';
+
+  # Every path a host keeps in its persist store on purpose, as it sits there:
+  # what impermanence bind mounts (system entries and each Home Manager user's),
+  # plus the few files aspects read straight off the store rather than through
+  # a mount - the sops key (system/sops.nix), the SSH host keys
+  # (system/openssh.nix) and GNOME's saved monitors.xml (desktop/gnome.nix). A
+  # new aspect of that second kind has to be added here, or persist-orphans
+  # lists its file.
+  keptOn =
+    h:
+    let
+      c = config.flake.nixosConfigurations.${h}.config;
+      root = roster.${h}.persistRoot;
+      none = {
+        directories = [ ];
+        files = [ ];
+      };
+      entries = p: map (d: d.dirPath) p.directories ++ map (f: f.filePath) p.files;
+      hms = lib.attrValues c.home-manager.users;
+      mounted =
+        entries (c.environment.persistence.${root} or none)
+        ++ lib.concatMap (hm: entries (hm.home.persistence.${root} or none)) hms;
+      monitors = lib.optionals c.services.desktopManager.gnome.enable (
+        map (hm: "/home/${hm.home.username}/.config/monitors.xml") hms
+      );
+      direct =
+        lib.optional (c.sops.age.keyFile != null) c.sops.age.keyFile
+        ++ lib.concatMap (k: [
+          k.path
+          "${k.path}.pub"
+        ]) c.services.openssh.hostKeys;
+    in
+    lib.unique (map (p: root + p) (mounted ++ monitors) ++ direct);
+
+  # The directories between the store's root and a kept path, the root
+  # included: the only ones persist-orphans descends into.
+  between =
+    root: kept:
+    lib.unique (
+      lib.concatMap (
+        p:
+        let
+          parts = lib.splitString "/" (lib.removePrefix "${root}/" p);
+        in
+        map (n: lib.concatStringsSep "/" ([ root ] ++ lib.take n parts)) (
+          lib.range 0 (lib.length parts - 1)
+        )
+      ) (lib.filter (lib.hasPrefix "${root}/") kept)
+    );
+
+  # Sets $persist, $kept and $between for $host, all baked in at eval time.
+  requireKept = ''
+    case "$host" in
+    ${lib.concatMapStrings (
+      h:
+      let
+        root = roster.${h}.persistRoot;
+        kept = keptOn h;
+      in
+      "  ${h}) persist=${lib.escapeShellArg root}; kept=(${lib.escapeShellArgs kept}); between=(${lib.escapeShellArgs (between root kept)}) ;;\n"
+    ) hosts}
+    esac
+  '';
 in
 {
   # The repo's own tasks, as flake apps. Replaces a justfile.
@@ -326,6 +389,57 @@ in
         '';
       };
 
+      # What the persist store still holds that nothing declares any more: the
+      # state an aspect left behind when it was removed, or a path it stopped
+      # persisting. The rollback wipes / but never the store, so these only
+      # ever grow. Run on the machine itself; it reads the store with sudo and
+      # never changes it. Removing what it lists is a decision, not a task.
+      #
+      # It descends only into directories on the way to a kept path, so a kept
+      # directory's contents are never looked at, and an orphan directory is
+      # listed once rather than file by file.
+      persist-orphans = task {
+        name = "persist-orphans";
+        description = "List what this machine's persist store holds that no aspect declares. Read-only.";
+        runtimeInputs = [
+          pkgs.coreutils
+          pkgs.findutils
+        ];
+        text = ''
+          set -- "$(hostname)"
+          ${requireHost}
+          ${requireKept}
+          declare -A isKept=() isBetween=()
+          for p in "''${kept[@]}"; do isKept["$p"]=1; done
+          for p in "''${between[@]}"; do isBetween["$p"]=1; done
+
+          sudo -v
+          found=0
+          walk() {
+            local line type entry
+            while IFS= read -r -d "" line; do
+              type="''${line%% *}"
+              entry="''${line#* }"
+              if [ -n "''${isKept[$entry]:-}" ]; then
+                continue
+              elif [ "$type" = d ] &&[ -n "''${isBetween[$entry]:-}" ]; then
+                walk "$entry"
+              else
+                printf '%s\n' "$entry"
+                found=$((found + 1))
+              fi
+            done < <(sudo find "$1" -mindepth 1 -maxdepth 1 -printf '%y %p\0' | sort -z)
+          }
+          walk "$persist"
+
+          if [ "$found" -eq 0 ]; then
+            echo "nothing in $persist that $host does not declare" >&2
+          else
+            echo "$found undeclared under $persist on $host - nothing was changed" >&2
+          fi
+        '';
+      };
+
       tasks = {
         inherit
           deploy
@@ -336,6 +450,7 @@ in
           enroll-fido2
           unenroll-fido2
           secrets-updatekeys
+          persist-orphans
           ;
       };
     in

@@ -319,8 +319,16 @@ nix run .#deploy endgame          # bare-metal install via nixos-anywhere (forma
 nix run .#enroll-fido2 endgame    # add the inserted token to the LUKS header
 nix run .#luks-device endgame     # print the host's LUKS device path
 nix run .#write-sops-config       # render .sops.yaml from the roster's recipients
-nix run .#secrets-updatekeys      # re-encrypt every secrets file to what .sops.yaml now says
+nix run .#secrets-updatekeys      # re-encrypt every host's secrets file to what .sops.yaml now says
+nix run .#persist-orphans         # on this machine: list what /persist holds that nothing declares
 ```
+
+`persist-orphans` only reads. The rollback wipes `/` every boot but never the persist
+store, so state from an aspect you removed (or a path it stopped persisting) stays there
+until you delete it. The task lists those paths, and deleting any of them is up to you. Its
+list of kept paths comes from the host's own config. It also includes the few files that
+aspects read straight off the store (the sops key, the SSH host keys and GNOME's
+`monitors.xml`), so a new aspect of that kind has to be added to `keptOn` in tasks.nix.
 
 Inside `nix develop` the same tasks are on `$PATH` as bare commands, so the
 above is `build endgame`, `diff-host endgame`, and so on. It is `diff-host` and
