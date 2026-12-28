@@ -309,7 +309,6 @@ in
         description = "Re-sync sops recipients on every host's secrets file against .sops.yaml.";
         runtimeInputs = [ pkgs.sops ];
         text = ''
-          ${requireFlake}
           missing=""
           for h in ${hostList}; do
             if [ ! -f "modules/hosts/$h/secrets.yaml" ]; then
