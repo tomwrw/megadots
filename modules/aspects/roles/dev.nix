@@ -15,6 +15,7 @@
     provides.to-users.includes = [
       den.aspects.claude-code
       den.aspects.code-cursor
+      den.aspects.opencode
       den.aspects.vscodium
     ];
   };
