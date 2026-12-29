@@ -6,8 +6,8 @@
   den.aspects.dev = {
     # Two keys, and both have to turn: the host takes the role, and the user
     # opts in (den.users.<name>.settings.dev.userTools = true). Off by default,
-    # so a second person on a dev machine gets the VMs, not three editors and
-    # an AI agent they never asked for.
+    # so a second person on a dev machine gets the VMs, not two editors and the
+    # AI agents they never asked for.
     settings.userTools = lib.mkEnableOption "the dev role's editors and tools for this user";
 
     # The host half: a dev machine is one that can run VMs.
@@ -26,7 +26,6 @@
       {
         name = "dev/user-tools(${user.userName}@${host.name})";
         includes = lib.optionals user.settings.dev.userTools [
-          den.aspects.claude-code
           den.aspects.code-cursor
           den.aspects.opencode
           den.aspects.openchamber

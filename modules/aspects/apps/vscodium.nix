@@ -1,13 +1,7 @@
-{ den, ... }:
-{
+_: {
   # VSCodium with a fully declarative extension list and no mutable extension
   # directory.
   den.aspects.vscodium = {
-    # The Marketplace build of the extension, not the CLI in apps/claude-code:
-    # separate derivation, separate licence. den's predicate matches on
-    # lib.getName, which is the pname rather than the attribute path.
-    includes = [ (den.batteries.unfree [ "vscode-extension-anthropic-claude-code" ]) ];
-
     # Three separate directories, and missing any one of them costs something
     # that looks like a different bug entirely.
     persistHome.directories = [
@@ -40,6 +34,30 @@
 
     homeManager =
       { lib, pkgs, ... }:
+      let
+        # OpenCode's own extension, which nixpkgs does not package. Built from
+        # the Open VSX release - VSCodium's marketplace - rather than the
+        # Microsoft one, and pinned by hash like everything else here. All it
+        # does is open a terminal running 'opencode' from PATH, so the CLI it
+        # drives is the opencode aspect's, whatever version that is.
+        opencode =
+          let
+            version = "1.0.1";
+          in
+          pkgs.vscode-utils.buildVscodeMarketplaceExtension {
+            mktplcRef = {
+              publisher = "sst-dev";
+              name = "opencode";
+              inherit version;
+            };
+            vsix = pkgs.fetchurl {
+              url = "https://open-vsx.org/api/sst-dev/opencode/${version}/file/sst-dev.opencode-${version}.vsix";
+              # .vsix, the only name the unpack hook recognises.
+              name = "sst-dev-opencode-${version}.vsix";
+              hash = "sha256-NyBnZDfgDY97F/9v22gTe9VwnuVy7SZc10ahxwpy3sY=";
+            };
+          };
+      in
       {
         programs.vscodium = {
           enable = true;
@@ -53,7 +71,7 @@
           profiles.default = {
             extensions = [
               pkgs.vscode-extensions.jnoortheen.nix-ide
-              pkgs.vscode-extensions.anthropic.claude-code
+              opencode
               pkgs.vscode-extensions.nefrob.vscode-just-syntax
               pkgs.vscode-extensions.budparr.language-hugo-vscode
               pkgs.vscode-extensions.tamasfe.even-better-toml
