@@ -3,7 +3,7 @@
   # The persist store - the host's persistRoot, /persist unless set - and the
   # only consumer of the persist attribute. Aspects name their own paths and nothing
   # else: none of them import impermanence or know whether the machine rolls
-  # back at all.
+  # back at all. The rollback itself is / being a tmpfs (system/disko.nix).
 
   # follows on both, or the lock grows a second nixpkgs and a second
   # home-manager that nothing here ever evaluates - impermanence declares them
@@ -17,13 +17,47 @@
 
   den.aspects.impermanence.nixos =
     {
+      config,
       host,
       persist,
       lib,
+      utils,
       ...
     }:
+    let
+      # impermanence bind mounts a persisted dir in the initrd only if it is in
+      # pathsNeededForBoot, and those mounts run before activation - so on a
+      # first boot nothing has created their sources yet, and impermanence does
+      # not create them itself. Derived from the config rather than hardcoded,
+      # so adding a persisted dir cannot miss one.
+      initrdDirs = lib.filter (
+        d: lib.elem d.dirPath utils.pathsNeededForBoot
+      ) config.environment.persistence.${host.persistRoot}.directories;
+      bindUnits = map (d: "${utils.escapeSystemdPath "/sysroot${d.dirPath}"}.mount") initrdDirs;
+    in
     {
       imports = [ inputs.impermanence.nixosModules.impermanence ];
+
+      # Creates those sources in the initrd, after the store is mounted and
+      # before the bind mounts that need them. The store is neededForBoot (see
+      # system/disko.nix), so it is already at /sysroot<persistRoot> by then.
+      # A no-op on every boot but the first.
+      boot.initrd.systemd.services.persist-initrd-sources = lib.mkIf (initrdDirs != [ ]) {
+        description = "Create the persist store's initrd bind mount sources";
+        wantedBy = [ "initrd.target" ];
+        requiredBy = bindUnits;
+        before = bindUnits;
+        unitConfig = {
+          DefaultDependencies = "no";
+          RequiresMountsFor = "/sysroot${host.persistRoot}";
+        };
+        serviceConfig.Type = "oneshot";
+        script = "mkdir -p ${
+          lib.concatMapStringsSep " " (
+            d: lib.escapeShellArg "/sysroot${d.persistentStoragePath}${d.dirPath}"
+          ) initrdDirs
+        }";
+      };
 
       # Don't import impermanence's Home Manager module anywhere. The NixOS
       # module adds it to home-manager.sharedModules itself, and importing it

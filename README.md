@@ -26,8 +26,8 @@ I'm not a developer. I'm a tinkerer with a consultancy job in a technical field 
 - :house: **Home Manager** as a NixOS module.
 - :ghost: **sops-nix** for secrets management: one file per host, encrypted to that host's age key, the age keys of the users on it, and two FIDO2 recovery keys.
 - :key: **FIDO2 hardware keys** (Token2 PIN+) for SSH, with an optional extra LUKS unlock keyslot alongside the passphrase.
-- :camera_flash: **Impermanence** on an ephemeral btrfs root - `/` is restored from a blank
-  snapshot on every boot, and state is opt-in per aspect.
+- :camera_flash: **Impermanence** on a tmpfs root - `/` lives in RAM and starts empty on
+  every boot, and state is opt-in per aspect.
 - :cop: **Secure Boot** via lanzaboote with automatic key generation and enrollment.
 - :snowflake: **Flake** with the den framework for modular, composable host and user aspects.
 - :floppy_disk: **Disko** for declarative disk partitioning.
@@ -44,13 +44,11 @@ I'm not a developer. I'm a tinkerer with a consultancy job in a technical field 
 | `endgame` | AMD desktop (zen4) | GNOME | lanzaboote (Secure Boot) | CachyOS (`linuxPackages_cachyos`) | base, workstation, gaming, dev |
 | `flatmate` | Microsoft Surface Pro (Intel) | GNOME | lanzaboote (Secure Boot) | nixpkgs default | base, workstation, dev |
 
-Both run an ephemeral btrfs root on LUKS, the same user and the same desktop. `/` is its
-own subvolume, deleted and restored from a read-only `root-blank` snapshot by an initrd
-service on every boot; `/nix`, `/persist` and swap are separate subvolumes that survive.
-`/home` deliberately sits *inside* the rolled-back root, so user state is opt-in through
-`persistHome` in the aspect that owns it, exactly as system state is opt-in through
-`persist`. Touch `dont-wipe` at the top of the btrfs volume to skip the wipe for a
-boot.
+Both run a tmpfs root over btrfs on LUKS, the same user and the same desktop. `/` is a
+tmpfs capped at 25% of RAM, so it starts empty on every boot; `/nix`, `/persist` and swap
+are btrfs subvolumes that survive. `/home` deliberately sits *inside* the tmpfs, so user
+state is opt-in through `persistHome` in the aspect that owns it, exactly as system state
+is opt-in through `persist`.
 
 The desktop is a host's choice, not the `workstation` aspect's - the same way the
 bootloader is - so moving a machine to another desktop is an edit to that host's include
@@ -454,9 +452,9 @@ replace `assets/` (the wallpapers are not covered by this repo's licence - see
 no aspect names a host or a user, and what differs per machine is a setting in the
 roster. Even where the persist store is mounted is a host fact, `persistRoot`
 (`/persist` unless set, in [den/schema.nix](modules/den/schema.nix)): disko mounts it,
-impermanence collects into it, and ephemeral-btrfs, sops (its age key), openssh (host
-keys), gnome (`monitors.xml`) and the deploy task read it for the files they need before
-or outside impermanence's bind mounts.
+impermanence collects into it, and sops (its age key), openssh (host keys), gnome
+(`monitors.xml`) and the deploy task read it for the files they need before or outside
+impermanence's bind mounts.
 
 One place does name hosts: the negative controls in
 [flake/checks.nix](modules/flake/checks.nix). They break endgame and flatmate on purpose

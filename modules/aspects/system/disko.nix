@@ -6,7 +6,8 @@
   };
 
   # A declarative LUKS-on-btrfs layout with subvolumes and a swapfile, on the
-  # disk and at the swap size each host sets as settings.disko in the roster.
+  # disk and at the swap size each host sets as settings.disko in the roster,
+  # under a tmpfs /.
   #
   # A static attrset with only the nixos block taking host: a whole-aspect
   # function would hide the settings below from den's generator.
@@ -28,17 +29,33 @@
       { host, ... }:
       let
         cfg = host.settings.disko;
-        # Name of the opened LUKS mapping. Bound once so the postCreateHook and
-        # content.name below can't drift apart.
-        luksName = "crypted";
       in
       {
         imports = [ inputs.disko.nixosModules.disko ];
 
-        # No boot.tmp.cleanOnBoot. / comes back blank every boot anyway, so
+        # No boot.tmp.cleanOnBoot. / is a tmpfs and starts empty every boot, so
         # there's nothing for it to clean.
 
         disko.devices = {
+          # The rollback. / lives in RAM and is gone at power-off, so nothing
+          # survives a boot unless impermanence binds it in from the persist
+          # store. /home sits inside it on purpose: user state is opt-in through
+          # persistHome, as system state is through persist.
+          #
+          # size caps what the unpersisted part of / can hold at a quarter of
+          # RAM. tmpfs only takes what is used, and swap backs it. Nix builds
+          # don't count against it - the daemon builds in /nix/var/nix/builds,
+          # on the nix subvolume. mode=755, or / comes up 1777 like /tmp and
+          # sshd, among others, refuses to trust anything under it.
+          nodev."/" = {
+            fsType = "tmpfs";
+            mountOptions = [
+              "defaults"
+              "size=25%"
+              "mode=755"
+            ];
+          };
+
           disk = {
             main = {
               type = "disk";
@@ -60,7 +77,7 @@
                     size = "100%";
                     content = {
                       type = "luks";
-                      name = luksName;
+                      name = "crypted";
                       # .settings., not .extraOpenArgs.: disko passes settings
                       # through to boot.initrd.luks.devices, where extraOpenArgs
                       # only applies to its install-time cryptsetup open.
@@ -76,53 +93,13 @@
                         type = "btrfs";
                         extraArgs = [ "-f" ];
 
-                        # Snapshot the 'root' subvolume read-only while it's
-                        # still empty. system/ephemeral-btrfs.nix restores this every
-                        # boot, so it has to be taken at format time. Any later
-                        # and it already has the system in it.
-                        #
-                        # It has to be '/mnt/root' and not '/mnt'. The plain
-                        # mount lands on the top level, which by this point
-                        # already holds root, nix, persist and swap as nested
-                        # subvolumes, and btrfs snapshots don't recurse. Each
-                        # nested subvolume comes out of the snapshot as an
-                        # inode 2 placeholder (BTRFS_EMPTY_SUBVOL_DIR_OBJECTID),
-                        # which the kernel makes permanently unwritable and
-                        # fails with EPERM.
-                        #
-                        # nix, persist and swap get their real subvolumes
-                        # mounted over the placeholders, so they look fine.
-                        # /root does not: root.s home ends up read-only and
-                        # everything that writes there breaks, down to
-                        # nix-daemon losing its binary cache disk cache and
-                        # rebuilding stdenv from source.
-                        postCreateHook = ''
-                          mount -t btrfs /dev/mapper/${luksName} /mnt
-                          btrfs subvolume snapshot -r /mnt/root /mnt/root-blank
-                          umount /mnt
-                        '';
-
                         # zstd:1, what Fedora ships, rather than the level 3
                         # a bare "zstd" means. Level 3 buys a few percent of
                         # space for a noticeably slower write path; level 1
                         # decompresses at the same speed. This is only fstab -
-                        # existing extents keep their level, there is no
-                        # reformat, and no 'btrfs filesystem defrag -c' either,
-                        # which would break the reflinks the root-blank
-                        # rollback depends on.
+                        # existing extents keep their level, and there is no
+                        # reformat.
                         subvolumes = {
-                          # Rolled back to root-blank every boot. /home sits
-                          # inside it on purpose: user state is opt-in through
-                          # persistHome, as system state is through
-                          # persist.
-                          "/root" = {
-                            mountpoint = "/";
-                            mountOptions = [
-                              "subvol=root"
-                              "compress=zstd:1"
-                              "noatime"
-                            ];
-                          };
                           "/nix" = {
                             mountpoint = "/nix";
                             mountOptions = [

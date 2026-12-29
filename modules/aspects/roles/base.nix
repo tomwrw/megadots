@@ -2,10 +2,9 @@
 {
   # The baseline every machine takes, headless or not.
   den.aspects.base.includes = [
-    # Boot, disks and the rollback
+    # Boot, disks and the tmpfs root
     den.aspects.boot
     den.aspects.disko
-    den.aspects.ephemeral-btrfs
     den.aspects.impermanence
     den.aspects.initrd
 
