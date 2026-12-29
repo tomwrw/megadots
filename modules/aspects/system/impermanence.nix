@@ -1,14 +1,14 @@
 { inputs, ... }:
 {
   # The persist store - the host's persistRoot, /persist unless set - and the
-  # only consumer of the persist quirk. Aspects name their own paths and nothing
+  # only consumer of the persist attribute. Aspects name their own paths and nothing
   # else: none of them import impermanence or know whether the machine rolls
   # back at all.
 
   # follows on both, or the lock grows a second nixpkgs and a second
   # home-manager that nothing here ever evaluates - impermanence declares them
   # for its own checks, not for the module imported below. chaotic is the one
-  # input deliberately left unfollowed; see system/linux-kernel.nix for why.
+  # input deliberately left unfollowed; see system/cachyos-kernel.nix for why.
   flake-file.inputs.impermanence = {
     url = "github:nix-community/impermanence";
     inputs.nixpkgs.follows = "nixpkgs";
@@ -50,7 +50,7 @@
           "/var/lib/alsa"
           "/var/lib/upower"
         ]
-        ++ lib.concatMap (e: e.system.directories or [ ]) persist;
+        ++ lib.concatMap (e: e.directories) persist;
 
         files = [
           # Bind mounted, not symlinked. impermanence seeds an "uninitialized"
@@ -61,29 +61,34 @@
           # boot, so that unit must stay enabled or the ID is random every boot.
           "/etc/machine-id"
         ]
-        ++ lib.concatMap (e: e.system.files or [ ]) persist;
+        ++ lib.concatMap (e: e.files) persist;
       };
+
+      # /var/log is persisted above and journald was unbounded, so each
+      # machine-id ever booted left its journal behind: 1.2 GiB across ~60
+      # directories before the machine-id fix. journald only vacuums its own
+      # machine-id directory, so the cap keeps *this* one honest; the stale
+      # siblings are a one-off 'rm' by hand, not something to automate against
+      # /var/log.
+      services.journald.settings.Journal.SystemMaxUse = "512M";
     };
 
   # The user-scope half. It hangs off the host's inclusion of this aspect rather
   # than off the user aspect, on purpose: whether a home is impermanent is a
   # property of the machine, not of the person. provides.to-users runs it once
   # per user scope, so the pool below is that user's and nothing else.
-  #
-  # Reads only e.home, so the system paths that arrive here from an aspect
-  # included at both scopes are ignored rather than misread as home-relative.
   den.aspects.impermanence.provides.to-users.homeManager =
     {
       host,
-      persist,
+      persistHome,
       lib,
       ...
     }:
     {
       home.persistence.${host.persistRoot} = {
         hideMounts = true;
-        directories = lib.concatMap (e: e.home.directories or [ ]) persist;
-        files = lib.concatMap (e: e.home.files or [ ]) persist;
+        directories = lib.concatMap (e: e.directories) persistHome;
+        files = lib.concatMap (e: e.files) persistHome;
       };
     };
 }

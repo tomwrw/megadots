@@ -83,13 +83,5 @@ _: {
       # pressure is already the freeze this exists to prevent.
       settings.OOM.DefaultMemoryPressureDurationSec = "20s";
     };
-
-    # /var/log is persisted (system/impermanence.nix) and journald was unbounded,
-    # so each machine-id ever booted left its journal behind: 1.2 GiB across
-    # ~60 directories before the machine-id fix. journald only vacuums its own
-    # machine-id directory, so the cap keeps *this* one honest; the stale
-    # siblings are a one-off 'rm' by hand, not something to automate against
-    # /var/log.
-    services.journald.settings.Journal.SystemMaxUse = "512M";
   };
 }

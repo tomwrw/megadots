@@ -42,8 +42,8 @@ _: {
 
     # A systemd user service, so its state is in the home and not /var/lib.
     # Delivered through provides.to-users because this aspect is host scope and
-    # persist.home is read in a user scope.
-    provides.to-users.persist.home.directories = [ ".config/sunshine" ];
+    # persistHome is read in a user scope.
+    provides.to-users.persistHome.directories = [ ".config/sunshine" ];
 
     # LAN only, instead of openFirewall opening these everywhere. Same fixed
     # set of ports openFirewall = true would have opened.

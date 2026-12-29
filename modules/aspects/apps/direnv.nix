@@ -1,18 +1,12 @@
 _: {
   # direnv, so entering a project directory loads its environment.
-  #
-  # This exists because apps/neovim.nix turned on nvf's direnv plugin, which is
-  # only the direnv.vim wrapper - it shells out to a direnv binary that nothing
-  # here installed, so every file opened printed "no direnv executable found".
-  # Anything else looking for it, VSCodium included, failed the same way for the
-  # same reason.
   den.aspects.direnv = {
     # The allow list, and the only state direnv keeps. It writes one file per
     # approved .envrc under $XDG_DATA_HOME/direnv/allow - verified against
     # direnv 2.37, which put .local/share/direnv/allow/<hash> there on a test
     # 'direnv allow'. Without this, / going back to a blank snapshot every boot
     # means every project asks to be approved again.
-    persist.home.directories = [ ".local/share/direnv" ];
+    persistHome.directories = [ ".local/share/direnv" ];
 
     homeManager = _: {
       programs.direnv = {
@@ -22,7 +16,7 @@ _: {
         # a project is instant instead of a fresh evaluation, and the closure
         # survives the weekly nix.gc in system/nix.nix. The cache lives in a
         # .direnv directory inside the project itself, which for everything I
-        # work on is under ~/Syncthing - already persisted by apps/syncthing.nix.
+        # work on is under ~/Syncthing - already persisted by users/tomwrw.
         nix-direnv.enable = true;
       };
 

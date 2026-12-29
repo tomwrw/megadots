@@ -11,6 +11,8 @@ let
   # exactly the file someone would edit to hide a key.
   needles = [
     ("AGE-SECRET" + "-KEY-1")
+    # The post-quantum form sops 3.13 also reads.
+    ("AGE-SECRET" + "-KEY-PQ-1")
     ("BEGIN " + "OPENSSH PRIVATE KEY")
     ("BEGIN " + "RSA PRIVATE KEY")
     ("BEGIN " + "EC PRIVATE KEY")
@@ -31,15 +33,6 @@ in
         _: nixos: nixos.pkgs.stdenv.hostPlatform.system == system
       ) config.flake.nixosConfigurations;
 
-      # Every host that announces itself, on any system, plus the external
-      # peers: what each user's Syncthing device list has to be.
-      mesh = lib.sort lib.lessThan (
-        lib.concatMap (
-          sys: lib.attrNames (lib.filterAttrs (_: h: h.settings.syncthing.enable) config.den.hosts.${sys})
-        ) (lib.attrNames config.den.hosts)
-        ++ lib.attrNames config.fleet.externalPeers
-      );
-
       # Plain facts read off one evaluated host, each with what it means when it
       # is false.
       factsOf =
@@ -57,7 +50,6 @@ in
             in
             if m == null then [ ] else map lib.toInt (lib.splitString ", " (lib.head m));
           tcp = lib.concatMap (portsIn "tcp") lines;
-          udp = lib.concatMap (portsIn "udp") lines;
 
           homes = map (u: c.home-manager.users.${u}) (lib.attrNames roster.users);
           homeDirs = hm: map (d: d.directory) hm.home.persistence.${roster.persistRoot}.directories;
@@ -94,12 +86,8 @@ in
           # varies by role, since only a gaming host runs Sunshine.
           (fact (c.services.openssh.enable == lib.elem 22 tcp) "sshd and port 22 disagree")
           (fact (c.services.sunshine.enable == lib.elem 47989 tcp) "Sunshine and port 47989 disagree")
-          # Syncthing's ports come from user scope, so this is the expose policy.
-          (fact (lib.all (
-            hm: hm.services.syncthing.enable -> lib.elem 22000 tcp && lib.elem 21027 udp
-          ) homes) "a user runs Syncthing but its ports did not reach the host")
 
-          # persist (den/quirks.nix): each half lands in its own store.
+          # persist and persistHome (den/attributes.nix): each lands in its own store.
           (fact (
             lib.all (d: lib.hasPrefix "/" d.dirPath) persisted.directories
             && lib.all (f: lib.hasPrefix "/" f.filePath) persisted.files
@@ -110,13 +98,6 @@ in
           (fact (
             c.services.desktopManager.gnome.enable -> lib.all (hm: lib.elem ".config/dconf" (homeDirs hm)) homes
           ) "GNOME's dconf is not persisted for a user (host to user)")
-
-          # syncthing-peer (den/quirks.nix): the cross-host pipe.
-          (fact (lib.all (
-            hm:
-            hm.services.syncthing.enable
-            -> lib.sort lib.lessThan (lib.attrNames hm.services.syncthing.settings.devices) == mesh
-          ) homes) "a user's Syncthing devices are not every announcing host plus fleet.externalPeers")
 
           # The installed system mounts by partition label, so only disko's
           # scripts read the disk path - and nothing else in CI would. Forced for
@@ -161,7 +142,6 @@ in
               (
                 { lib, ... }:
                 {
-                  hardware.cpu.amd.updateMicrocode = lib.mkForce false;
                   services.displayManager.enable = lib.mkForce false;
                   networking.firewall.allowedTCPPorts = [ 9 ];
                   services.sunshine.enable = lib.mkForce false;
@@ -181,10 +161,6 @@ in
             lib.any (f: !f.ok && f.msg == "${name}: ${msg}") (factsOf name nixos);
         in
         [
-          {
-            what = "the Zen 4 kernel guard (system/linux-kernel.nix)";
-            fired = assertionFired endgame "lto-znver4";
-          }
           {
             what = "the workstation desktop guard (roles/workstation.nix)";
             fired = assertionFired endgame "no desktop aspect";
@@ -251,11 +227,12 @@ in
 
             # sops leaves a 'sops:' metadata block on everything it encrypts,
             # so the absence of one means a secrets.yaml was committed in the
-            # clear. Each host and user keeps its own next to its module.
+            # clear. Each host keeps its own next to its module; there are no
+            # user secrets files.
             shopt -s nullglob
-            files=(modules/hosts/*/secrets.yaml modules/users/*/secrets.yaml)
+            files=(modules/hosts/*/secrets.yaml)
             if [ ''${#files[@]} -eq 0 ]; then
-              echo "check-secrets: found no secrets.yaml under modules/hosts or modules/users - has the layout moved?" >&2
+              echo "check-secrets: found no secrets.yaml under modules/hosts - has the layout moved?" >&2
               exit 1
             fi
             for f in "''${files[@]}"; do

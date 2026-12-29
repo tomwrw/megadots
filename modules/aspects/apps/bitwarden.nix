@@ -7,7 +7,7 @@ _: {
   # than a package in the home - and putting it here would mean this aspect only
   # worked for someone who also took the firefox aspect.
   den.aspects.bitwarden = {
-    persist.home.directories = [
+    persistHome.directories = [
       # The desktop client: the local account list, the encrypted vault cache
       # and the biometric/session unlock state. Electron names its directory
       # after the app, so this is "Bitwarden" and not a reverse-DNS id.

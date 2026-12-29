@@ -12,7 +12,7 @@ _: {
     # directory does not pin them. cache is the language servers and npm
     # plugins OpenCode downloads, kept so a reboot does not mean fetching them
     # all again, or failing to while offline.
-    persist.home.directories = [
+    persistHome.directories = [
       ".local/share/opencode"
       ".local/state/opencode"
       ".config/opencode"

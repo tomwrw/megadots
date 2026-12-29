@@ -69,7 +69,7 @@
           # it from ~/.config/punktfunk/mgmt-endpoint.
           settings.PUNKTFUNK_MGMT_BIND = "0.0.0.0:47991";
 
-          # openFirewall stays off - the firewall quirk below scopes the ports to
+          # openFirewall stays off - the firewall attribute below scopes the ports to
           # the LAN instead.
         };
 
@@ -82,7 +82,7 @@
     # Identity certs, the mgmt token, the console password, paired clients and
     # plugins. A user service, so it lives in the home; host scope, so it takes
     # the provides.to-users route like apps/sunshine.nix.
-    provides.to-users.persist.home.directories = [ ".config/punktfunk" ];
+    provides.to-users.persistHome.directories = [ ".config/punktfunk" ];
 
     # The native punktfunk/1 ports plus the console. The media stream is an
     # ephemeral UDP port the host hole-punches, so nothing fixed to open for it.

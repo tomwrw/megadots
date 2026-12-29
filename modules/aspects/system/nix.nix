@@ -1,75 +1,8 @@
 { inputs, ... }:
 {
-  # The nix daemon settings, garbage collection, and the alias set that names a
-  # host.
-  #
-  # Those aliases live here and not in apps/shell.nix because they rebuild
-  # *this* machine, so they need its name - and an aspect that takes a host
-  # argument is dropped wherever there is no host. provides.to-users is the way
-  # back down to the user: a bare homeManager block on a host-scope aspect is
-  # emitted class-locally and never reaches them.
-  #
-  # ${host.name} resolves at eval time, so endgame's generation carries
-  # "-H endgame" and flatmate's carries "-H flatmate". nh would default -H to
-  # the running hostname if left off, but then the aspect would not be
-  # parametric at all, and reading the alias would not tell me what it rebuilds.
-  #
-  # An "n" prefix rather than "nix-": nix owns that namespace already
-  # (nix-build, nix-shell, nix-store, nix-collect-garbage, nix-diff and nine
-  # more), so nix-b and nix-d could never be tab-completed. This matches the
-  # git aliases in apps/git.nix. The everyday verbs are two characters; the
-  # occasional and the destructive ones are spelled out, so nboot cannot be a
-  # fat-fingered nb.
-  #
-  # Aliases and not tasks because they cover the other axis: the flake apps in
-  # flake/tasks.nix drive *either* host *from the checkout*, these drive *this*
-  # host *from anywhere*.
-  den.aspects.nix.provides.to-users.homeManager =
-    { host, ... }:
-    {
-      # home.shellAliases and not programs.zsh.shellAliases - see apps/shell.nix.
-      home.shellAliases = {
-        # Rebuild. nh wraps nixos-rebuild with a package diff and nom progress;
-        # it finds the flake through NH_OS_FLAKE, set from users/tomwrw's
-        # programs.nh.osFlake (apps/nh.nix explains), so none of these need to
-        # be run from the checkout.
-        nr = "nh os switch -H ${host.name}";
-        nb = "nh os build -H ${host.name}";
-        nt = "nh os test -H ${host.name}"; # activate now, leave the bootloader alone
-        nd = "nh os build -H ${host.name} --diff always"; # build, then show what would change
-        nboot = "nh os boot -H ${host.name}"; # stage for next boot, do not activate
-        ndry = "nh os switch -H ${host.name} --dry";
-        nru = "nh os switch -H ${host.name} --update"; # update inputs, then switch
-
-        # Flake maintenance. These take the flake explicitly rather than
-        # relying on the working directory, so they reach this repo from
-        # anywhere. nu covers a single input for free - "nu nixpkgs" appends it
-        # as a positional argument.
-        nu = ''nix flake update --flake "$NH_OS_FLAKE"'';
-        ncheck = ''nix flake check "$NH_OS_FLAKE"'';
-        nshow = ''nix flake show "$NH_OS_FLAKE"'';
-        nmeta = ''nix flake metadata "$NH_OS_FLAKE"'';
-
-        # Generations and the store.
-        ngen = "nh os info";
-        nback = "nh os rollback --ask";
-        # --keep-since 30d and not "-d --delete-old", which took every old
-        # generation including yesterday's working one. This matches the window
-        # nix.gc already applies weekly below - two collectors with different
-        # retention on one store is how I lose the generation I wanted.
-        nclean = "nh clean all --keep 5 --keep-since 30d --ask";
-
-        # Search and inspect. ns queries search.nixos.org against
-        # nixos-unstable, which is the nixpkgs this flake tracks; nsp is slower
-        # but evaluates the *pinned* nixpkgs and works offline.
-        ns = "nh search";
-        nso = "nh search options";
-        nsp = "nix search nixpkgs";
-        nrepl = "nh os repl -H ${host.name}";
-        nwhy = "nix why-depends";
-      };
-    };
-
+  # The nix daemon: its settings, the registry, garbage collection and store
+  # optimisation, and nix-ld. The n* aliases that drive it from the shell are
+  # apps/nh.nix.
   den.aspects.nix.nixos =
     { lib, ... }:
     {

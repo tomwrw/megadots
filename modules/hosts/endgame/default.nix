@@ -11,7 +11,7 @@
       # The choices only this machine makes
       den.aspects.boot.lanzaboote
       den.aspects.gnome
-      den.aspects.linux-kernel
+      den.aspects.cachyos-kernel
       den.aspects.scheduler
       den.aspects.xbox-wireless
     ];

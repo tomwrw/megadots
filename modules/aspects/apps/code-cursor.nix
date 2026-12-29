@@ -4,7 +4,7 @@
   den.aspects.code-cursor = {
     includes = [ (den.batteries.unfree [ "cursor" ]) ];
 
-    persist.home.directories = [ ".config/Cursor" ];
+    persistHome.directories = [ ".config/Cursor" ];
 
     homeManager =
       { pkgs, ... }:

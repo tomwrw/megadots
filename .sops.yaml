@@ -24,9 +24,3 @@ creation_rules:
           - *flatmate
           - *fido2-primary
           - *fido2-backup
-  - path_regex: ^modules/users/tomwrw/secrets\.yaml$
-    key_groups:
-      - age:
-          - *tomwrw
-          - *fido2-primary
-          - *fido2-backup

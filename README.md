@@ -24,7 +24,7 @@ I'm not a developer. I'm a tinkerer with a consultancy job in a technical field 
 
 - :desktop_computer: **NixOS** aspects for multiple hosts.
 - :house: **Home Manager** as a NixOS module.
-- :ghost: **sops-nix** for secrets management, with dedicated age key support for hosts and users.
+- :ghost: **sops-nix** for secrets management: one file per host, encrypted to that host's age key, the age keys of the users on it, and two FIDO2 recovery keys.
 - :key: **FIDO2 hardware keys** (Token2 PIN+) for SSH, with an optional extra LUKS unlock keyslot alongside the passphrase.
 - :camera_flash: **Impermanence** on an ephemeral btrfs root - `/` is restored from a blank
   snapshot on every boot, and state is opt-in per aspect.
@@ -33,22 +33,23 @@ I'm not a developer. I'm a tinkerer with a consultancy job in a technical field 
 - :floppy_disk: **Disko** for declarative disk partitioning.
 - :anger: **CachyOS kernel** for a gaming optimised kernel (opt-in per host).
 - :art: **Stylix** for consistent base16 theming at both scopes - the login screen, TTY
-  and plymouth as well as the user session - driven by a single `theme` quirk.
+  and plymouth as well as every user's session - one look per machine, the host's
+  `settings.stylix` (rose-pine-moon unless the roster sets another).
 - :rocket: **nixos-anywhere** for bare metal remote deployment.
 
 ## The hosts
 
 | Host | Machine | Desktop | Bootloader | Kernel | Aspects |
 | --- | --- | --- | --- | --- | --- |
-| `endgame` | AMD desktop (zen4) | GNOME | lanzaboote (Secure Boot) | CachyOS `lto-znver4` | base, workstation, gaming, dev |
+| `endgame` | AMD desktop (zen4) | GNOME | lanzaboote (Secure Boot) | CachyOS (`linuxPackages_cachyos`) | base, workstation, gaming, dev |
 | `flatmate` | Microsoft Surface Pro (Intel) | GNOME | lanzaboote (Secure Boot) | nixpkgs default | base, workstation, dev |
 
 Both run an ephemeral btrfs root on LUKS, the same user and the same desktop. `/` is its
 own subvolume, deleted and restored from a read-only `root-blank` snapshot by an initrd
 service on every boot; `/nix`, `/persist` and swap are separate subvolumes that survive.
 `/home` deliberately sits *inside* the rolled-back root, so user state is opt-in through
-`persist.home` in the aspect that owns it, exactly as system state is opt-in through
-`persist.system`. Touch `dont-wipe` at the top of the btrfs volume to skip the wipe for a
+`persistHome` in the aspect that owns it, exactly as system state is opt-in through
+`persist`. Touch `dont-wipe` at the top of the btrfs volume to skip the wipe for a
 boot.
 
 The desktop is a host's choice, not the `workstation` aspect's - the same way the
@@ -72,14 +73,15 @@ almost everything in this repo:
   [gnome](modules/aspects/desktop/gnome.nix) hands its dconf settings down with
   `to-users`; a user aspect's `nixos` block stays with the user (den #694), so
   [ssh](modules/aspects/apps/ssh.nix) sends its one system setting up with `to-hosts`.
-- **quirk** + **policy** - a quirk is a named data channel an aspect writes to; a policy
-  routes it. All of both live in [den/quirks.nix](modules/den/quirks.nix).
-- **settings** - a value an aspect needs that differs per machine. The aspect declares it
-  with a type and a default where one makes sense -
+- **Den attribute** - named data an aspect emits, with a type den checks every value
+  against, and one consumer that turns it into config. All of them live in
+  [den/attributes.nix](modules/den/attributes.nix).
+- **settings** - a value an aspect needs that differs per machine or per person. The
+  aspect declares it with a type and a default where one makes sense -
   [networking](modules/aspects/system/networking.nix) declares `lanInterface` and
   `lanSubnets` - and each host sets it in the roster. A required one left unset fails
-  eval naming the option. This is den's documented pattern, wired up in
-  [den/settings.nix](modules/den/settings.nix).
+  eval naming the option. A user sets theirs in `den.users.<name>.settings`, the same tree.
+  This is den's documented pattern, wired up in [den/settings.nix](modules/den/settings.nix).
 
 ### Start here
 
@@ -93,8 +95,10 @@ The shortest path through the repo, in reading order:
 4. [aspects/roles/base.nix](modules/aspects/roles/base.nix) - a role is just an aspect
    that is all `includes`.
 5. [aspects/system/networking.nix](modules/aspects/system/networking.nix) - a real aspect, and
-   the single consumer of the firewall quirk.
-6. [den/quirks.nix](modules/den/quirks.nix) - every channel that crosses a scope.
+   the single consumer of the firewall attribute.
+6. [den/attributes.nix](modules/den/attributes.nix) - every channel an aspect emits into.
+7. [users/tomwrw/default.nix](modules/users/tomwrw/default.nix) - a person: facts in
+   `den.users`, choices in `den.aspects`, and nothing that builds an account.
 
 ## Layout
 
@@ -113,12 +117,13 @@ modules/
 │   ├── desktop/          #   gnome, stylix, fonts, networkmanager
 │   ├── hardware/         #   opt-in support, and per-model profiles
 │   └── apps/             #   every user-facing app, one file each
-├── den/                  # defaults, the host roster, the schema, settings, the quirks
+├── den/                  # defaults, the host roster, the schema, settings, the Den attributes
 ├── flake/                # flake plumbing: inputs, treefmt, checks, devShell, tasks, .sops.yaml
 ├── hosts/                # one directory per host: its aspects, _hardware.nix and secrets.yaml
 │   ├── endgame/
 │   └── flatmate/
-└── users/tomwrw/         # the user, itself just another aspect, and its secrets.yaml
+└── users/                # one directory per person: their facts and their aspect
+    └── tomwrw/
 ```
 
 Aspect names are short and flat: `modules/aspects/system/sops.nix` declares
@@ -144,10 +149,15 @@ directly, and the `_` prefix is what stops
 Roles are aspects too. `base`, `workstation`, `gaming` and `dev` are ordinary aspects that
 happen to be mostly `includes`, so there is one concept to learn rather than two.
 
-### Quirks: how anything crosses a scope
+### Den attributes: how anything crosses a scope
 
-An aspect says what it needs; something else decides how to apply it. All five channels,
-and every policy that routes one, live in [den/quirks.nix](modules/den/quirks.nix).
+An aspect says what it needs; something else decides how to apply it. All three attributes
+live in [den/attributes.nix](modules/den/attributes.nix).
+Each declares the type of one entry, so a wrong value fails at the aspect that emitted it:
+
+```text
+error: A definition for option `den.attributes.firewall."openssh at host=flatmate,system=x86_64-linux".tcp."[definition 1-entry 1]"' is not of type `16 bit unsigned integer; between 0 and 65535 (both inclusive)'.
+```
 
 ```nix
 # aspects/apps/sunshine.nix says only this...
@@ -157,28 +167,52 @@ firewall.tcp = [ 47984 47989 47990 48010 ];
 # declaration into nftables rules: on the host's LAN interface, from its LAN subnets.
 ```
 
-| Quirk | Carries |
+| Attribute | Carries |
 | --- | --- |
-| `persist` | `system` paths for `environment.persistence`, `home` paths for `home.persistence` |
+| `persist` | system paths for `environment.persistence` |
+| `persistHome` | home-relative paths for `home.persistence`, read in the user's own scope |
 | `firewall` | LAN-only ports, accepted on the host's LAN interface from its LAN subnets |
-| `theme` | the base16 scheme and wallpaper, read by Stylix at *both* scopes |
-| `syncthing-peer` | one device in the mesh, produced per host and consumed per user |
-| `terminal` | how to run a command in a terminal window, so no aspect names one |
 
-Note the trap: a quirk emitted from a **user-scope** aspect only reaches the host if an
-expose policy is registered for it in `den.schema.user.includes` - without one it is
-discarded silently, with no error. `syncthing` is included at user scope, so its firewall
-ports depend on exactly that. Expose *copies* rather than moves, which is why one
-`persist` quirk can carry both halves: the `home` entries stay readable in the user scope
-they are consumed in.
+One rule to know: `persist` and `firewall` are read at host scope, so only a
+**host-scope** aspect - a role, a host, or something they include - may emit them.
+Emitted from a user-scope aspect they would stay in the user's pool, where nothing reads
+them, so a guard at the end of `den/attributes.nix` makes that an eval error naming the
+user, the host and the entries. Den's `user-attributes` battery on
+`den.schema.host.includes` is the fix if a user aspect ever needs one, and nothing here
+does today. `persist` and `persistHome` are den's own
+names for the two halves ("Every aspect declares what it persists" in den's attribute
+recipes): `persistHome` is read in the user scope it is emitted in, so any aspect can use
+it.
 
-The Syncthing mesh is the same machinery at fleet scale, and is built without the aspect
-knowing the fleet exists: a producer on `den.schema.host.includes` makes every host
-announce its own id, a `pipe.collectAll` policy gathers all of them into the *user* scope,
-and [apps/syncthing.nix](modules/aspects/apps/syncthing.nix) reads the pool it is handed.
-Peers that aren't den hosts - the NAS - are appended to the same pipe from
-`fleet.externalPeers` in [den/hosts.nix](modules/den/hosts.nix), so they arrive
-indistinguishable from a fleet host.
+### Users: where a person's things go
+
+A host shared by more than one person needs a rule for every piece of user configuration,
+or the second person inherits the first one's editor, wallpaper and git identity. This is
+the rule:
+
+| What | Where | Example |
+| --- | --- | --- |
+| A fact about a person | `den.users.<name>`, typed by [den/schema.nix](modules/den/schema.nix), in `users/<name>/default.nix` | email, SSH keys, age recipient, uid |
+| A per-user knob of a shared aspect | that aspect's `settings`, set as `den.users.<name>.settings.<aspect>` | `dev.userTools = true` |
+| A per-host knob | that aspect's `settings`, set in the [roster](modules/den/hosts.nix) | `gnome.xkbLayout`, `disko.device` |
+| One person's apps and taste | `den.aspects.<name>` in `users/<name>/default.nix` | includes, extra groups, the notes vault |
+| One person on one host | `den.aspects.<name>.provides.<host>` | none needed yet |
+| A host's defaults for everyone on it | `provides.to-users`, with taste at `lib.mkDefault` so a user can override it | [gnome](modules/aspects/desktop/gnome.nix)'s dconf |
+| The machine's look | [stylix](modules/aspects/desktop/stylix.nix)'s `settings`, defaulted in the aspect and overridden per host in the roster; every session on the machine wears it | `stylix.scheme`, rose-pine-moon unless set |
+
+Three things follow from it:
+
+- **No user file builds an account.** [system/account.nix](modules/aspects/system/account.nix)
+  turns the facts into the uid, the password secret and the authorized keys for every
+  user, and [apps/git.nix](modules/aspects/apps/git.nix) turns the same facts into the
+  signing identity. [users/tomwrw/default.nix](modules/users/tomwrw/default.nix) is left
+  holding only choices.
+- **A role's user half is opt-in.** [dev](modules/aspects/roles/dev.nix) and
+  [gaming](modules/aspects/roles/gaming.nix) give their tools only to a user who sets
+  `settings.<role>.userTools = true`, so a second person on endgame gets Steam and VMs
+  from the machine but not three editors and an emulator suite.
+- **A user aspect never names a host,** and a host never names a user's apps. The roster
+  says who is on a machine and nothing else.
 
 ### Checks
 
@@ -192,11 +226,9 @@ from the roster.
 silent, because nothing errors when they happen. It reads every host and fails on:
 
 - a port open anywhere but the LAN interface, or a rule there without the subnet match;
-- a feature and its port disagreeing - sshd and 22, Sunshine and 47989, a user's
-  Syncthing and 22000 reaching the host through the expose policy;
+- a feature and its port disagreeing - sshd and 22, Sunshine and 47989;
 - a home-relative path in `environment.persistence`, or a user missing what the user-scope
-  and host-to-user `persist` routes should have put in their home;
-- a user's Syncthing devices not being every announcing host plus `fleet.externalPeers`.
+  and host-to-user `persistHome` routes should have put in their home;
 
 It also forces each host's disko script, the only place that reads the disk path, and
 builds each `nftables.service`, which runs `nft --check` on its ruleset.
@@ -204,8 +236,7 @@ builds each `nftables.service`, which runs `nft --check` on its ruleset.
 `controls` is what makes those green results mean something. A check that only ever sees
 healthy hosts passes whether or not it can still fail, so this one builds the real hosts
 with something deliberately broken (through `extendModules`) and fails if any of these
-stops firing: the Zen 4 kernel guard, the workstation desktop guard, the Surface standby
-guard, and the `routing` facts for a port open everywhere, Sunshine without its port, and
+stops firing: the workstation desktop guard, the Surface standby guard, and the `routing` facts for a port open everywhere, Sunshine without its port, and
 a port listed twice in one rule. It also fails if a host it breaks has been renamed away,
 rather than passing with nothing left to test.
 
@@ -231,7 +262,7 @@ security trade-offs:
 Things that are deliberate rather than missed, so you can judge whether they suit you:
 
 - **Stylix's own Home Manager auto-import is switched off.** Stylix is applied at both
-  scopes, each half reading the same `theme` quirk. Leaving
+  scopes, both halves reading the host's `settings.stylix`. Leaving
   `homeManagerIntegration.autoImport` at its default has Stylix push its Home Manager
   module into `home-manager.sharedModules` as well; the module system keys that
   differently from den's import, evaluates it twice, and dies on `stylix.base16` being
@@ -239,21 +270,20 @@ Things that are deliberate rather than missed, so you can judge whether they sui
 - **The LAN boundary is a source subnet, so it has one residual edge.** Every port an
   aspect asks for is accepted only on the host's LAN interface and only from its
   `settings.networking.lanSubnets` (nftables). On `flatmate` the interface is the Wi-Fi
-  adapter, so it is the subnet that keeps SSH and Syncthing closed on a cafe network - a
+  adapter, so it is the subnet that keeps SSH and Sunshine closed on a cafe network - a
   foreign network that happens to reuse the same subnet would still match. The subnets
-  are IPv4 only, so IPv6 mDNS and link-local Syncthing addresses from the LAN are refused;
+  are IPv4 only, so IPv6 mDNS and link-local addresses from the LAN are refused;
   IPv4 carries both.
 - **`trusted-users` includes `@wheel`, on a host that signs its own boot chain.** A trusted
   user can get arbitrary content into the store, and `endgame` is the machine that then
   signs whatever it boots with its Secure Boot key.
 - **A third-party binary cache supplies that host's kernel.**
-  [system/nyx-cache.nix](modules/aspects/system/nyx-cache.nix) trusts
-  [chaotic-cx/nyx](https://www.nyx.chaotic.cx/) for prebuilt CachyOS kernels, and for
-  proton-cachyos in [apps/steam.nix](modules/aspects/apps/steam.nix). It composes with the
-  point above: a compromised cache could hand `endgame` a kernel its own Secure Boot chain
-  would then sign and boot without complaint. Accepted so that a znver4 LTO kernel does not
-  have to be compiled locally on every bump. Only hosts that take a package from nyx trust
-  it - the aspect is included by the two that do, and `flatmate` has neither.
+  [system/cachyos-kernel.nix](modules/aspects/system/cachyos-kernel.nix) trusts
+  [chaotic-cx/nyx](https://www.nyx.chaotic.cx/) for the prebuilt CachyOS kernel. It
+  composes with the point above: a compromised cache could hand `endgame` a kernel its own
+  Secure Boot chain would then sign and boot without complaint. Accepted so that the
+  kernel is a download rather than a local build on every bump. Only a host that includes
+  the aspect trusts the cache, and `flatmate` does not.
 - **Real hardware serials are in the roster.** `settings.disko.device` in
   [den/hosts.nix](modules/den/hosts.nix) carries the NVMe serial of each machine.
   `/dev/disk/by-id/` is the correct stable identifier - disko partitions on it - so it
@@ -289,8 +319,16 @@ nix run .#deploy endgame          # bare-metal install via nixos-anywhere (forma
 nix run .#enroll-fido2 endgame    # add the inserted token to the LUKS header
 nix run .#luks-device endgame     # print the host's LUKS device path
 nix run .#write-sops-config       # render .sops.yaml from the roster's recipients
-nix run .#secrets-updatekeys      # re-encrypt every secrets file to what .sops.yaml now says
+nix run .#secrets-updatekeys      # re-encrypt every host's secrets file to what .sops.yaml now says
+nix run .#persist-orphans         # on this machine: list what /persist holds that nothing declares
 ```
+
+`persist-orphans` only reads. The rollback wipes `/` every boot but never the persist
+store, so state from an aspect you removed (or a path it stopped persisting) stays there
+until you delete it. The task lists those paths, and deleting any of them is up to you. Its
+list of kept paths comes from the host's own config. It also includes the few files that
+aspects read straight off the store (the sops key, the SSH host keys and GNOME's
+`monitors.xml`), so a new aspect of that kind has to be added to `keptOn` in tasks.nix.
 
 Inside `nix develop` the same tasks are on `$PATH` as bare commands, so the
 above is `build endgame`, `diff-host endgame`, and so on. It is `diff-host` and
@@ -310,7 +348,7 @@ valid hosts: endgame flatmate
 
 These run from the checkout and can drive either host. For operating on the
 machine you are sitting at, from any directory, use the `n*` aliases in
-[system/nix.nix](modules/aspects/system/nix.nix) - `nr`, `nb`, `nd`, `nu`, `ncheck`,
+[apps/nh.nix](modules/aspects/apps/nh.nix) - `nr`, `nb`, `nd`, `nu`, `ncheck`,
 `nfmt`, `nclean`.
 
 There is no wrapper for the things nix already does. `nix flake check` builds
@@ -325,7 +363,7 @@ entry in the tree with it, without realising a single output. The host list is d
 
 ### Bootstrapping a host from scratch
 
-Six things have to be in place before `nix run .#deploy <name>` will produce a working
+Five things have to be in place before `nix run .#deploy <name>` will produce a working
 machine.
 
 1. **USB key material.** The USB mirrors the destination: whatever is under
@@ -335,7 +373,7 @@ machine.
 
    ```text
    <usb>/hosts/<hostname>/age.txt                        # -> <persistRoot>/var/lib/sops-nix/key.txt
-   <usb>/users/<username>/.config/sops/age/keys.txt      # -> ~/.config/sops/age/keys.txt
+   <usb>/users/<username>/.config/sops/age/keys.txt      # -> ~/.config/sops/age/keys.txt (admin key, for the sops CLI)
    <usb>/users/<username>/.ssh/id_ed25519{,.pub}
    <usb>/users/<username>/.ssh/id_ed25519_sk_primary{,.pub}   # FIDO2 handles; useless
    <usb>/users/<username>/.ssh/id_ed25519_sk_backup{,.pub}    # without the physical token
@@ -358,18 +396,11 @@ machine.
    its entry, and `check-sops-config` fails while the committed file is out of date.
 3. **`modules/hosts/<name>/secrets.yaml`** with at least `users/<user>/password`.
    Evaluation interpolates this path from the hostname, so a missing file fails the build.
-4. **`syncthing/<name>/{key,cert,guiPassword}` in `modules/users/<user>/secrets.yaml`** - the
-   syncthing secrets are keyed by *host* but live in the *user* file
-   ([apps/syncthing.nix](modules/aspects/apps/syncthing.nix)). Miss these and the host
-   builds fine, then Home Manager activation fails on the new machine.
-5. **The roster entry** in [modules/den/hosts.nix](modules/den/hosts.nix): the system disk
+4. **The roster entry** in [modules/den/hosts.nix](modules/den/hosts.nix): the system disk
    and swap size under `settings.disko` (a stable `/dev/disk/by-id/` path), the LAN
-   interface name from `ip -br link` and the LAN's subnets under `settings.networking`, the
-   Syncthing device id and folder under `settings.syncthing`, the age recipient from
-   step 2 under `settings.sops`, and `x86_64Level` if the CPU goes past x86-64-v1 (check
-   with `/lib64/ld-linux-x86-64.so.2 --help | grep supported`). That one fact picks the
-   Proton-CachyOS build and is what the Zen 4 kernel guard checks.
-6. **`modules/hosts/<name>/`** with a `default.nix` listing the aspects it takes and a
+   interface name from `ip -br link` and the LAN's subnets under `settings.networking`, and the
+   age recipient from step 2 under `settings.sops`.
+5. **`modules/hosts/<name>/`** with a `default.nix` listing the aspects it takes and a
    `_hardware.nix` from `nixos-generate-config`.
 
 Then boot the target from a NixOS installer ISO, set a password for the `nixos` user so
@@ -377,11 +408,47 @@ SSH works, and run `nix run .#deploy <name>`. nixos-anywhere partitions with dis
 USB tree into /persist, chowns it to the user, and installs. The machine comes up with its
 secrets decryptable and its keys in place - no second pass, nothing to do by hand.
 
+### Adding a user
+
+A second person on an existing host is a registry entry, an aspect and a roster line -
+no shared aspect changes. In order:
+
+1. **An age key pair for them** (`age-keygen`). The public half is their recipient; the
+   private half goes on the USB as `<usb>/users/<name>/.config/sops/age/keys.txt`, and
+   into their home by hand on a host that is already installed. Only the `sops` CLI reads
+   it, to open the host files; list `.config/sops/age` in their `persistHome` so it
+   survives the rollback, as [users/tomwrw](modules/users/tomwrw/default.nix) does.
+2. **`modules/users/<name>/default.nix`** with two blocks, modelled on
+   [users/tomwrw/default.nix](modules/users/tomwrw/default.nix):
+   - `den.users.<name>` - the facts: `email`, `ageRecipient`, `sshKeys`, a pinned `uid` if
+     deploy will seed their home, and `settings` for any role user half they want, such as
+     `dev.userTools = true`, plus `git.signingKey` if the key they sign with is not
+     `.ssh/id_ed25519`. `fullName` defaults to the login name.
+   - `den.aspects.<name>` - what they use: `includes` for their apps, and
+     `user.extraGroups`. Leave out `den.batteries.primary-user` unless they are an
+     administrator: it is what adds `wheel`.
+3. **`users.<name> = { };`** under each host they log into, in
+   [den/hosts.nix](modules/den/hosts.nix).
+4. **`nix run .#write-sops-config`.** Their recipient joins every host file they are on.
+5. **Their password.** `users/<name>/password` (a `mkpasswd` hash) in each of those hosts'
+   `modules/hosts/<host>/secrets.yaml`. There are no per-user secrets files.
+6. **`nix run .#secrets-updatekeys`**, then `nix flake check` and a rebuild.
+
+They get the host's look, gnome's defaults and the machine half of every role without
+asking for any of it; their own dconf settings override gnome's for their session only.
+
+One thing to know before step 4: a host's secrets file is encrypted to every user on that
+host, so each of them can read the whole file - every user's password hash on it
+included. That is fine for a household of admins; for someone who should not hold the
+host's secrets, keep them out of those files and give their password another route.
+
 ### Adapting this for yourself
 
 Fork it, then: replace `modules/users/` and `modules/hosts/` with your own, empty the
-roster in `modules/den/hosts.nix`, put your own age recipients there (`fleet.sops` and each
-host's `settings.sops.recipient`) and run `nix run .#write-sops-config`, and
+roster in `modules/den/hosts.nix`, put your own age recipients in (`fleet.sops.recovery` and
+each host's `settings.sops.recipient` there, each user's `ageRecipient` in their
+`den.users` entry) and run `nix run .#write-sops-config`, set your own look as
+`settings.stylix` in the roster, and
 replace `assets/` (the wallpapers are not covered by this repo's licence - see
 [LICENSE](LICENSE)). The parts worth keeping are `modules/aspects/` and `modules/den/` -
 no aspect names a host or a user, and what differs per machine is a setting in the
@@ -390,6 +457,12 @@ roster. Even where the persist store is mounted is a host fact, `persistRoot`
 impermanence collects into it, and ephemeral-btrfs, sops (its age key), openssh (host
 keys), gnome (`monitors.xml`) and the deploy task read it for the files they need before
 or outside impermanence's bind mounts.
+
+One place does name hosts: the negative controls in
+[flake/checks.nix](modules/flake/checks.nix). They break endgame and flatmate on purpose
+(`controlTargets` and the controls after it), so a fork has to rewrite them for its own
+hosts. Until it does, `check-controls` fails and names the hosts it can't find. It does not
+pass with nothing tested.
 
 ## Community
 

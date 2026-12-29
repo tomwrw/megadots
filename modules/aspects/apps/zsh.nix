@@ -13,8 +13,8 @@ _: {
   # it was dropped whole, with no error.
   #
   # No aliases here at all now. They are filed with the tool they drive:
-  # system/nix.nix for the nix set, which is host scope and can name the machine
-  # it rebuilds, apps/git.nix for git, and apps/shell.nix for the rest.
+  # apps/nh.nix for the nix set, which can name the machine it rebuilds,
+  # apps/git.nix for git, and apps/shell.nix for the rest.
   den.aspects.shell.provides.zsh = {
     # Shell history is the one thing here zsh writes at runtime; everything else
     # is rewritten on activation.
@@ -25,7 +25,7 @@ _: {
     # so the history never reaches /persist and the next activation dies with "A
     # file already exists at ...". A directory entry is a real bind mount from
     # the start.
-    persist.home.directories = [ ".local/share/zsh" ];
+    persistHome.directories = [ ".local/share/zsh" ];
 
     homeManager =
       { config, ... }:

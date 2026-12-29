@@ -13,7 +13,7 @@
     ])
   ];
 
-  den.aspects.spotify.persist.home.directories = [ ".config/spotify" ];
+  den.aspects.spotify.persistHome.directories = [ ".config/spotify" ];
 
   den.aspects.spotify.homeManager =
     { pkgs, ... }:

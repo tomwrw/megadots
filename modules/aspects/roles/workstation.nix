@@ -19,6 +19,7 @@
       # The session itself
       den.aspects.fonts
       den.aspects.networkmanager
+      den.aspects.stylix
     ];
 
     # The black-screen half of the note above, caught at eval. Every desktop

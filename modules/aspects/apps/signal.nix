@@ -1,7 +1,7 @@
 _: {
   # Signal Desktop.
   den.aspects.signal = {
-    persist.home.directories = [ ".config/Signal" ];
+    persistHome.directories = [ ".config/Signal" ];
 
     homeManager =
       { pkgs, ... }:

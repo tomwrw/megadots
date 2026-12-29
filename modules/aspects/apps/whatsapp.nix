@@ -1,7 +1,7 @@
 _: {
   # A WhatsApp desktop client.
   den.aspects.whatsapp = {
-    persist.home.directories = [ ".local/share/karere" ];
+    persistHome.directories = [ ".local/share/karere" ];
 
     homeManager =
       { pkgs, ... }:

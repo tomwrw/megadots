@@ -14,7 +14,7 @@ _: {
     # radv_builtin_shaders is the driver's own set, mesa_shader_cache is
     # everything an app has compiled through it. Host scope, so the home path
     # takes the provides.to-users route like apps/steam.nix.
-    provides.to-users.persist.home.directories = [
+    provides.to-users.persistHome.directories = [
       ".cache/mesa_shader_cache"
       ".cache/radv_builtin_shaders"
     ];

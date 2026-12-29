@@ -1,7 +1,7 @@
 _: {
   # The Filen encrypted storage client.
   den.aspects.filen-desktop = {
-    persist.home.directories = [ ".config/@filen" ];
+    persistHome.directories = [ ".config/@filen" ];
 
     homeManager =
       { pkgs, ... }:

@@ -1,7 +1,7 @@
 _: {
   # The Ente photo storage client.
   den.aspects.ente-desktop = {
-    persist.home.directories = [ ".config/ente" ];
+    persistHome.directories = [ ".config/ente" ];
 
     homeManager =
       { pkgs, ... }:

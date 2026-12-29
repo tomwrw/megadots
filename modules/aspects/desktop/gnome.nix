@@ -25,7 +25,7 @@
         # module already turns both on.
 
         # Defaults to true upstream, and its own default would reopen 5353 on
-        # every interface alongside the LAN-scoped rule the firewall quirk makes.
+        # every interface alongside the LAN-scoped rule the firewall attribute makes.
         services.avahi.openFirewall = false;
 
         services = {
@@ -79,7 +79,7 @@
         ...
       }:
       let
-        # Not a persist.home entry, on purpose - see the comment on the two
+        # Not a persistHome entry, on purpose - see the comment on the two
         # units below.
         liveFile = "${config.home.homeDirectory}/.config/monitors.xml";
         savedFile = "${host.persistRoot}/home/${config.home.username}/.config/monitors.xml";
@@ -95,11 +95,14 @@
           ];
         };
 
-        dconf.settings = {
+        # The machine's defaults for whoever logs in, not one person's taste, so
+        # every key is mkDefault: a user aspect sets the same key plainly and
+        # wins, with no mkForce and no conflict.
+        dconf.settings = lib.mapAttrs (_: lib.mapAttrs (_: lib.mkDefault)) {
           # Don't try to suspend while on AC.
           "org/gnome/settings-daemon/plugins/power".sleep-inactive-ac-type = "nothing";
           # No color-scheme here: Stylix writes that key from stylix.polarity,
-          # and neither side uses mkDefault, so setting it too is a conflict.
+          # so it follows the host's settings.stylix.polarity, not dconf.
           "org/gnome/desktop/interface" = {
             show-battery-percentage = true;
             enable-hot-corners = true;
@@ -170,9 +173,9 @@
       };
 
     # A sibling of the homeManager block above, not a key inside it: this aspect
-    # is host scope, and the persist quirk is read in a user scope, so the data
+    # is host scope, and persistHome is read in a user scope, so the data
     # takes the provides.to-users route.
-    provides.to-users.persist.home.directories = [
+    provides.to-users.persistHome.directories = [
       # The dconf database - window positions, per-app preferences, dash
       # favourites. Everything in dconf.settings above is rewritten on
       # activation; this is for the rest.
@@ -191,7 +194,7 @@
     # openFirewall override above belong here rather than in system/networking.nix.
     firewall.udp = [ 5353 ];
 
-    persist.system.directories = [
+    persist.directories = [
       # Per-account desktop settings (language, session, avatar).
       "/var/lib/AccountsService"
 
