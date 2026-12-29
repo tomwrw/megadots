@@ -44,7 +44,7 @@
 
     den.hosts.x86_64-linux = {
       endgame = {
-        stateVersion = "26.05";
+        stateVersion = "26.11";
         settings = {
           disko = {
             device = "/dev/disk/by-id/nvme-Sabrent_SB-RKT5-2TB_48836385600606";
@@ -65,7 +65,7 @@
       };
 
       flatmate = {
-        stateVersion = "26.05";
+        stateVersion = "26.11";
         settings = {
           disko = {
             device = "/dev/disk/by-id/nvme-KBG40ZPZ512G_TOSHIBA_MEMORY_89R201INNLAP";
