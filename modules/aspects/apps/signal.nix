@@ -1,5 +1,4 @@
 _: {
-  # Signal Desktop.
   den.aspects.signal = {
     persistHome.directories = [ ".config/Signal" ];
 

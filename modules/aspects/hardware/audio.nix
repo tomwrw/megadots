@@ -1,5 +1,4 @@
 _: {
-  # PipeWire, replacing PulseAudio, with ALSA and JACK compatibility.
   den.aspects.audio.nixos = _: {
     services.pulseaudio.enable = false;
     services.pipewire = {

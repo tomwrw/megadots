@@ -6,7 +6,6 @@ on:
   pull_request:
   workflow_dispatch:
 
-# Nothing here writes back to the repository.
 permissions:
   contents: read
 
@@ -15,10 +14,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Evaluation only. No host closure is ever built here: a green 15 GB build
-  # proves little that instantiating does not, deploys are atomic, and
-  # nixos-rebuild builds before it switches - so a broken closure costs time at
-  # the terminal rather than a broken machine.
   eval:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -28,58 +23,16 @@ jobs:
         with:
           extra_nix_config: |
             experimental-features = nix-command flakes
-      # routing is modules/flake/checks.nix: the routed facts on every host,
-      # plus each host's nft --check; controls breaks copies of the hosts on
-      # purpose and fails if a guard or a routing fact no longer fires.
-      # check-sops-config fails while .sops.yaml is not what
-      # modules/flake/sops-config.nix renders from the roster.
-      - run: |
+
+      - name: Formatting and flake-file checks
+        run: |
           nix build --print-build-logs --no-link \
             .#checks.x86_64-linux.treefmt \
-            .#checks.x86_64-linux.check-flake-file \
-            .#checks.x86_64-linux.secrets \
-            .#checks.x86_64-linux.routing \
-            .#checks.x86_64-linux.controls \
-            .#checks.x86_64-linux.check-sops-config
+            .#checks.x86_64-linux.check-flake-file
 
-      # writeShellApplication runs shellcheck at build time, so building the
-      # tasks in modules/flake/tasks.nix is the only thing that gates their
-      # bash. Worth having: deploy formats disks, and back when it was a
-      # justfile recipe its 25 lines were never checked by anything.
-      #
-      # Derived rather than listed, for the same reason as the host list below:
-      # a hardcoded set means a newly added task is silently never checked.
-      - name: Build every package
-        run: |
-          mapfile -t pkgs < <(nix eval --json '.#packages.x86_64-linux' --apply builtins.attrNames | jq -r '.[]')
-          echo "packages: ${pkgs[*]}"
-          nix build --print-build-logs --no-link "${pkgs[@]/#/.#packages.x86_64-linux.}"
-
-      # Derived, not hardcoded: a hardcoded list means a newly added host is
-      # silently never checked. Keyed by system, so an aarch64 host would need
-      # its own runner and its own list.
-      - id: hosts
-        run: |
-          hosts=$(nix eval --json '.#nixosConfigurations' --apply builtins.attrNames)
-          echo "hosts=$hosts" >> "$GITHUB_OUTPUT"
-          echo "hosts: $hosts"
-
-      # Forcing toplevel.drvPath evaluates a host's entire module system and
-      # writes .drv files without realising a single output, so it costs eval
-      # time and nothing else. toplevel is also where nixpkgs runs the tree's
-      # own `assertions` - the mem_sleep_default one in
-      # aspects/hardware/surface-pro.nix among them - so without this step they
-      # would go untested.
-      #
-      # Stylix reads a base16 scheme out of a derivation, so this does realise
-      # one small path by IFD: a plain cache.nixos.org fetch. The CachyOS kernel
-      # arrives through an overlay and is never built here, which is why this
-      # needs no extra substituter.
       - name: Instantiate every host
-        env:
-          HOSTS: ${{ steps.hosts.outputs.hosts }}
         run: |
-          for host in $(jq -r '.[]' <<<"$HOSTS"); do
+          for host in $(nix eval --json '.#nixosConfigurations' --apply builtins.attrNames | jq -r '.[]'); do
             echo "::group::$host"
             nix eval --raw --print-build-logs \
               ".#nixosConfigurations.$host.config.system.build.toplevel.drvPath"

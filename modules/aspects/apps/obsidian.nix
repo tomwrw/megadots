@@ -1,16 +1,10 @@
 { den, ... }:
 {
-  # Obsidian. The vault path it is themed against is supplied by the user, not by this aspect.
   den.aspects.obsidian = {
     includes = [ (den.batteries.unfree [ "obsidian" ]) ];
+    persistHome.directories = [ ".config/obsidian" ];
 
-    persistHome.directories = [
-      ".config/obsidian"
-    ];
-
-    # programs.obsidian rather than home.packages: the HM module is what
-    # Stylix's obsidian target injects its CSS snippet through, so the bare
-    # package would lose the theming.
+    # programs.obsidian lets Stylix inject its CSS snippet.
     homeManager = _: {
       programs.obsidian.enable = true;
     };

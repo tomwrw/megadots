@@ -1,13 +1,11 @@
 _: {
-  # An sshd accepting keys only, firewalled to the LAN by the firewall attribute rather than openFirewall.
   den.aspects.openssh = {
     nixos =
       { host, ... }:
       {
         services.openssh = {
           enable = true;
-          # Upstream defaults this to true, so it has to be an explicit false or
-          # sshd reopens port 22 on every interface.
+          # Port 22 is opened only through the LAN-scoped firewall attribute.
           openFirewall = false;
           settings = {
             PasswordAuthentication = false;
@@ -21,11 +19,6 @@ _: {
             ClientAliveCountMax = 2;
           };
 
-          # Host keys live on the persist store (the host's persistRoot) because
-          # / gets wiped every boot. Setting the path here and not in the
-          # impermanence aspect means a host can't lose its identity, and break
-          # every known_hosts, just by skipping that aspect. Only listing ed25519
-          # also drops the default RSA key.
           hostKeys = [
             {
               type = "ed25519";
@@ -35,8 +28,6 @@ _: {
         };
       };
 
-    # LAN only, instead of openFirewall opening it everywhere. system/networking.nix
-    # puts it on the LAN interface, from the LAN's subnets.
     firewall.tcp = [ 22 ];
   };
 }

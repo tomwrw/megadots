@@ -6,11 +6,7 @@ result-*
 *.qcow2
 .editorconfig
 
-# Key material. Everything here lives on the USB (see the deploy task in
-# modules/flake/tasks.nix) and must never reach the tree, but 'git add -A' after
-# a stray copy is one keystroke away and this repo is public. SSH keys on the
-# USB are named id_ed25519*, so match that shape too - public halves are
-# re-allowed, since allowed_signers and authorizedKeys are meant to be committed.
+# Key material lives on the USB (see docs/operations.md) and must never reach the tree.
 *age.txt
 key.txt
 keys.txt

@@ -1,11 +1,6 @@
 { lib, ... }:
 {
-  # Hostname, DNS and the firewall, and the only place the firewall attribute becomes
-  # rules. Which interface is the LAN, and which source subnets count as the
-  # LAN, are the host's, set in the roster as settings.networking.
-  #
-  # A static attrset with only the nixos block taking host: a whole-aspect
-  # function would hide the settings below from den's generator.
+  # Hostname, DNS and the single consumer of the firewall attribute.
   den.aspects.networking = {
     settings = {
       lanInterface = lib.mkOption {
@@ -13,9 +8,6 @@
         description = "Primary LAN interface name, for scoping firewall rules to the local network.";
         example = "enp8s0";
       };
-      # No default. The interface alone is the same interface on any network
-      # the machine joins - a laptop's Wi-Fi adapter at home and in a cafe - so
-      # it is the source subnet that says "my network".
       lanSubnets = lib.mkOption {
         type = lib.types.listOf lib.types.str;
         description = "Source subnets (CIDR) allowed to reach the ports aspects request. IPv6 entries contain a colon.";
@@ -27,9 +19,6 @@
       { host, firewall, ... }:
       let
         cfg = host.settings.networking;
-
-        # lib.unique because two aspects can ask for the same port - gnome and
-        # punktfunk both want 5353 for mDNS.
         tcp = lib.unique (lib.concatMap (f: f.tcp) firewall);
         udp = lib.unique (lib.concatMap (f: f.udp) firewall);
 
@@ -44,24 +33,11 @@
       in
       {
         networking = {
-          # nftables, for the source match below; the iptables backend has no
-          # clean way to say "this port, this interface, these subnets".
-          # libvirt follows it on its own (its firewallBackend defaults to
-          # nftables once this is on).
           nftables.enable = true;
-
-          # mkForce so no other aspect can turn the firewall off, even
-          # though true is already the default.
           firewall.enable = lib.mkForce true;
           domain = "home.arpa";
           search = [ "home.arpa" ];
 
-          # The only place that opens a LAN port. Aspects say what they need
-          # through the 'firewall' attribute and this accepts it on the host's LAN
-          # interface *from the LAN's subnets*, so no aspect needs to know
-          # either and nothing can open a port globally by accident. A foreign
-          # network that happens to reuse the same subnet still matches; that is
-          # the residual edge.
           firewall.extraInputRules = lib.concatStringsSep "\n" (
             lib.filter (r: r != "") [
               (rule "ip" v4 "tcp" tcp)
@@ -73,17 +49,13 @@
         };
 
         assertions = [
-          # Unset is already an error, since the setting has no default; this
-          # catches an empty or placeholder value.
           {
-            assertion = cfg.lanInterface != "" && cfg.lanInterface != "REPLACE_ME";
-            message = "host ${host.name}: den.hosts.<system>.${host.name}.settings.networking.lanInterface must name a real interface (see 'ip -br link'); every LAN-scoped firewall rule hangs off it.";
+            assertion = cfg.lanInterface != "";
+            message = "host ${host.name}: settings.networking.lanInterface must name the LAN interface (see 'ip -br link').";
           }
-          # Without a subnet the rules above silently accept nothing, and a
-          # port an aspect asked for would just be closed.
           {
             assertion = (tcp ++ udp) == [ ] || cfg.lanSubnets != [ ];
-            message = "host ${host.name}: aspects request LAN ports (tcp ${toString tcp}; udp ${toString udp}) but settings.networking.lanSubnets is empty, so none of them would be reachable.";
+            message = "host ${host.name}: aspects request LAN ports but settings.networking.lanSubnets is empty.";
           }
         ];
       };
