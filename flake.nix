@@ -42,6 +42,13 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    openchamber = {
+      url = "github:openchamber/openchamber/v2.12.0";
+      inputs = {
+        nixpkgs.follows = "nixpkgs";
+        opencode.inputs.nixpkgs.follows = "nixpkgs";
+      };
+    };
     punktfunk.url = "git+https://git.unom.io/unom/punktfunk?ref=nix-stable";
     sops-nix = {
       url = "github:Mic92/sops-nix";

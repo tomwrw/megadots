@@ -29,6 +29,7 @@
           den.aspects.claude-code
           den.aspects.code-cursor
           den.aspects.opencode
+          den.aspects.openchamber
           den.aspects.vscodium
         ];
       };
