@@ -81,7 +81,7 @@
           "${config.home.homeDirectory}/Syncthing/02 Area/Notes"
         ];
 
-        programs.nh.osFlake = "${config.home.homeDirectory}/Syncthing/02 Area/Development/megadots";
+        programs.nh.osFlake = "${config.home.homeDirectory}/Projects/02-area/code/megadots";
       };
   };
 }
