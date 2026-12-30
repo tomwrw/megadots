@@ -1,7 +1,10 @@
 { inputs, ... }:
 {
   den.aspects.keepassxc = {
-    persistHome.directories = [ ".local/state/keepassxc" ];
+    persistHome.directories = [
+      ".config/keepassxc"
+      ".local/state/keepassxc"
+    ];
 
     homeManager =
       {
@@ -13,10 +16,6 @@
       lib.mkMerge [
         {
           programs.keepassxc.enable = true;
-          programs.keepassxc.settings.Browser = {
-            Enabled = true;
-            UpdateBinaryPath = false;
-          };
         }
 
         (lib.mkIf config.programs.firefox.enable {
