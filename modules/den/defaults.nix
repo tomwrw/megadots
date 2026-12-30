@@ -21,6 +21,9 @@
     homeManager.home.stateVersion = "26.11";
   };
 
-  # Accept host settings users send explicitly with provides.to-hosts.
-  den.schema.host.includes = [ den.batteries.mutual-provider ];
+  # Accept host settings users send explicitly, and user-emitted firewall ports.
+  den.schema.host.includes = [
+    den.batteries.mutual-provider
+    (den.batteries.user-attributes { attributes = [ "firewall" ]; })
+  ];
 }

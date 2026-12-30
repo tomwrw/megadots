@@ -6,7 +6,10 @@ result-*
 *.qcow2
 .editorconfig
 
-# Key material lives on the USB (see docs/operations.md) and must never reach the tree.
+# Personal notes live in the Obsidian vault, not the repository.
+/docs/
+
+# Key material lives on the USB and must never reach the tree.
 *age.txt
 key.txt
 keys.txt

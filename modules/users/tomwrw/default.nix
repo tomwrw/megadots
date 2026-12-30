@@ -29,6 +29,7 @@
       den.aspects.shell.zsh
 
       den.aspects.ssh
+      den.aspects.syncthing
       den.aspects.firefox
       den.aspects.git
 
@@ -46,7 +47,6 @@
       den.aspects.ente-desktop
       den.aspects.filen-desktop
       den.aspects.keepassxc
-      den.aspects.nextcloud-client
       den.aspects.proton-suite
     ];
 

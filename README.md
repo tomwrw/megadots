@@ -25,6 +25,7 @@ Both hosts use a tmpfs root over btrfs on LUKS, with `/nix`, `/persist` and swap
 - Impermanence with explicit persistence declarations owned by each aspect.
 - Secure Boot through lanzaboote, with declarative disk layout via disko.
 - Stylix theming at both system and user scope, driven by per-host settings.
+- Syncthing file sync between both hosts and the TrueNAS server.
 - A small `justfile` for the tasks I use day to day.
 
 ## Repository layout
@@ -41,13 +42,9 @@ modules/
 ├── flake/                # inputs, formatter, devshell and checks
 ├── hosts/                # one directory per host: manifest, hardware config, secrets
 └── users/                # one directory per person: facts and personal aspect
-
-docs/
-├── design.md             # how the Den model is used here
-└── operations.md         # deployment, secrets and everyday workflows
 ```
 
-Aspect directories are filing only: aspect names are flat, such as `den.aspects.bluetooth`, and no shared aspect names a host or user. Hosts choose aspects in their manifest; roles group the common basement. Details of the scope model and deliberate trade-offs are in [docs/design.md](docs/design.md).
+Aspect directories are filing only: aspect names are flat, such as `den.aspects.bluetooth`, and no shared aspect names a host or user. Hosts choose aspects in their manifest; roles group the common basement.
 
 ## Quick start
 
@@ -63,7 +60,7 @@ just deploy flatmate         # bare-metal install over SSH (formats disks)
 just secrets-updatekeys      # re-encrypt host secrets files to match .sops.yaml
 ```
 
-Deployment needs key material on a mounted USB drive; the layout and the full bootstrap checklist are in [docs/operations.md](docs/operations.md).
+Deployment needs key material on a mounted USB drive. Syncthing's NAS datasets, host provisioning and phone setup are managed separately.
 
 ## How Den is used here
 

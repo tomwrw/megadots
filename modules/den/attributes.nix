@@ -44,19 +44,20 @@ in
     };
   };
 
-  # persist and firewall are read at host scope; a user-scope emission would be dropped.
+  # persist is read at host scope only; a user-scope emission would be dropped.
+  # firewall is exposed from users by den.batteries.user-attributes in defaults.nix.
   den.schema.user.includes = [
     (
       { host, user, ... }:
       {
         name = "attribute-scope-guard(${user.userName}@${host.name})";
         homeManager =
-          { persist, firewall, ... }:
+          { persist, ... }:
           {
             assertions = [
               {
-                assertion = persist == [ ] && firewall == [ ];
-                message = "den attributes: an aspect in ${user.userName}'s user scope on ${host.name} emits persist or firewall, which are only read at host scope. Emit them from a host-scope aspect or add den.batteries.user-attributes.";
+                assertion = persist == [ ];
+                message = "den attributes: an aspect in ${user.userName}'s user scope on ${host.name} emits persist, which is only read at host scope. Emit it from a host-scope aspect.";
               }
             ];
           };
