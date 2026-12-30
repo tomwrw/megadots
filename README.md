@@ -20,7 +20,7 @@ Both hosts use a tmpfs root over btrfs on LUKS, with `/nix`, `/persist` and swap
 ## What is in the box
 
 - NixOS aspects for multiple hosts, plus Home Manager as a NixOS module.
-- Per-host secrets with sops-nix: one encrypted file per host, readable by that host, its users and the FIDO2 recovery keys.
+- Per-host secrets with sops-nix: one encrypted file per host, readable by that host and its users.
 - FIDO2 hardware keys for SSH and an optional LUKS unlock keyslot.
 - Impermanence with explicit persistence declarations owned by each aspect.
 - Secure Boot through lanzaboote, with declarative disk layout via disko.
