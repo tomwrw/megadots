@@ -50,7 +50,12 @@ deploy host:
     fi
     staging="$(mktemp -d)"
     trap 'rm -rf "$staging"' EXIT
-    install -Dm600 "$usb/hosts/{{host}}/age.txt" "$staging/persist/var/lib/sops-nix/key.txt"
+    host_key="$usb/hosts/{{host}}/key.txt"
+    if [ ! -f "$host_key" ]; then
+      echo "missing host key: $host_key" >&2
+      exit 1
+    fi
+    install -Dm600 "$host_key" "$staging/persist/var/lib/sops-nix/key.txt"
     chown_args=()
     for u in "$usb"/users/*/; do
       [ -d "$u" ] || continue
@@ -59,8 +64,13 @@ deploy host:
         endgame:tomwrw|flatmate:tomwrw) owner="1000:100" ;;
         *) echo "the USB has users/$name, but {{host}} has no such user in the roster" >&2; exit 1 ;;
       esac
+      user_key="$u/keys.txt"
+      if [ ! -f "$user_key" ]; then
+        echo "missing user key: $user_key" >&2
+        exit 1
+      fi
       install -d "$staging/persist/home/$name"
-      cp -a "$u." "$staging/persist/home/$name/"
+      install -Dm600 "$user_key" "$staging/persist/home/$name/.config/sops/age/keys.txt"
       chown_args+=(--chown "persist/home/$name" "$owner")
     done
     nixos-anywhere \
